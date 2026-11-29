@@ -70,7 +70,7 @@ export function RequestVisit({data,memberKey,disabled,refresh}){
  <VisitTime key={"preferred"+formVersion} name="preferred" title="Preferred date (MYT)"/>
  <VisitTime key={"alternative"+formVersion} name="alternative" title="Alternative date (optional, MYT)" optional/>
  <label className="field">Getting here<select value={pickup?'pickup':'self'} onChange={e=>setPickup(e.target.value==='pickup')}><option value="self">Arriving on my own</option><option value="pickup">Request JB CIQ pickup</option></select></label>
- {pickup&&<label className="field">Passengers including you<select name="passengers">{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
+ {pickup&&<label className="field">Pickup passengers, including you and any companions<select name="passengers">{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
  <label className="field">Note (optional)<textarea name="note" maxLength="500" rows="2"/></label>
  <small>Your request is saved first. Tap Send in WhatsApp to share it with the studio.</small>
  <button className="btn btn-primary">{busy?'Saving…':'Submit & open WhatsApp'}</button></fieldset>

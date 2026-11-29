@@ -123,14 +123,14 @@ export default function Appointments({isAdmin,prefill,onStartService,onStartCons
    if(form.date!==localDateKey(cursor))setCursor(studioDateCursor(payload.scheduled_at))
    else await load().catch(()=>setNotice('Booking saved. Refresh the calendar to see it.'))
   }catch(err){
-   setError(err.message?.includes('appointment_no_overlap')?'This time overlaps another booking. Choose another time or team member.':err.message||'Could not save booking.')
+   setError(err.code==='23P01'?'This time overlaps another booking. Choose another time.':err.message||'Could not save booking.')
   }finally{
    saveLock.current=false
    setSaving(false)
   }
  }
  const edit=x=>{setEditing(x.id);setForm(appointmentToForm(x));setError('');setOpen(true)}
- const move=async(a,date,time=null)=>{try{const newLocal=studioInstant(localDateKey(date),time||studioTime(a.scheduled_at));await saveAppointment({scheduled_at:newLocal.toISOString()},a.id);setNotice(`Moved to ${dateTime(newLocal)}`);setTimeout(()=>setNotice(''),2200);await load()}catch(e){alert(e.message.includes('appointment_no_overlap')?'That move conflicts with another booking for the same person.':e.message)}}
+ const move=async(a,date,time=null)=>{try{const newLocal=studioInstant(localDateKey(date),time||studioTime(a.scheduled_at));await saveAppointment({scheduled_at:newLocal.toISOString()},a.id);setNotice(`Moved to ${dateTime(newLocal)}`);setTimeout(()=>setNotice(''),2200);await load()}catch(e){alert(e.code==='23P01'?'The studio is already booked during this time. Choose another time.':e.message)}}
  const changeService=service=>{
   const home=service==='Free Home Consultation'
   const location=home?'home':isConsultationType(service)||form.service_type==='Free Home Consultation'?'studio':form.location_type

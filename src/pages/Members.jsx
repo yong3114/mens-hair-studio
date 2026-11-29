@@ -1,9 +1,10 @@
+import MemberPhotos from './MemberPhotos'
 import {MemberProfile} from './MemberProfile'
 import {MemberLogin} from './MemberLogin'
 export {MemberAccess} from './MemberLogin'
 import React,{useCallback,useEffect,useRef,useState} from 'react'
 import {supabase} from '../lib/supabase'
-import {CalendarDays, Scissors, Wallet, Home, CreditCard, WalletCards, ChevronRight, UserRound} from 'lucide-react'
+import {Image as PhotoIcon, CalendarDays, Scissors, Wallet, Home, CreditCard, WalletCards, ChevronRight, UserRound} from 'lucide-react'
 import './Members.css'
 import {RequestVisit} from './VisitRequests'
 import {Badge, Empty} from '../components/UI'
@@ -20,7 +21,7 @@ const storageKey='studio-member-access'
 export default function Members({previewId,onExit,onRecords}){
  const [ticket,setTicket]=useState(()=>previewId?'':new URLSearchParams(window.location.hash.slice(1)).get('setup')||'')
  const [key,setKey]=useState(()=>previewId||ticket?'':sessionStorage.getItem(storageKey)||''),[data,setData]=useState(null),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
- const readPage=()=>['booking','wallet'].includes(window.history.state?.memberTab)?window.history.state.memberTab:'home'
+ const readPage=()=>['booking','photos','wallet'].includes(window.history.state?.memberTab)?window.history.state.memberTab:'home'
  const [page,setPage]=useState(()=>previewId?'home':readPage())
  useEffect(()=>{
   if(previewId)return
@@ -79,10 +80,11 @@ export default function Members({previewId,onExit,onRecords}){
  {page==='wallet'&&<><h1 className="member-title">My account</h1><div className="portal-summary-grid">{[['Account credit',money(data.credit)],['Deal balance',money(data.deal_balance)],['Outstanding payments',money(data.outstanding)],['Reward points',data.points]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong></article>)}</div>
 </>}
  {message&&<p className="notice" role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
+ {page==='photos'&&<MemberPhotos key={previewId||key} memberKey={key} preview={previewId}/>}
  {page==='booking'&&<section className="portal-section"><h1 className="member-title">My visits</h1>{data.visits.length?data.visits.map((v,i)=><p key={i}>{displayTime(v.starts)} · {v.service} · {v.status}</p>):!pending.length&&<p>No upcoming appointment.</p>}</section>}
  {page==='booking'&&<RequestVisit data={data} memberKey={previewId?'':key} disabled={!!previewId||!!syncError||busy} refresh={refresh}/>}
  {page==='wallet'&&<><section className="portal-section"><h2>Redeem rewards</h2><p>Earn 1 point for every RM1 paid after refunds.</p>{data.offers.length?data.offers.map(o=><p key={o.id}><button className="btn btn-ghost" disabled={busy||!!syncError||!!previewId||data.points<o.cost} onClick={()=>act(o.id)}>{o.title} · {o.cost} points</button>{data.points<o.cost&&<small className="member-needed">{o.cost-data.points} more points needed</small>}</p>):<p>No vouchers on offer yet.</p>}</section>
- <section className="portal-section"><h2>My vouchers</h2>{data.vouchers.length?data.vouchers.map(v=><p key={v.id}><strong>{v.title}</strong> · {v.used?'Used':'Available'}{!v.used&&<small style={{display:'block',overflowWrap:'anywhere'}}>{v.id}</small>}</p>):<p>No vouchers redeemed yet.</p>}</section></>}</main><nav className="portal-bottom-nav" aria-label="Member menu">{[['home','Home',Home],['booking','Visits',CalendarDays],['wallet','Account',Wallet]].map(([id,label,Icon])=><button key={id} aria-current={page===id?"page":undefined} className={page===id?'active':''} onClick={()=>navigate(id)}><Icon size={20}/><span>{label}</span></button>)}</nav></div>
+ <section className="portal-section"><h2>My vouchers</h2>{data.vouchers.length?data.vouchers.map(v=><p key={v.id}><strong>{v.title}</strong> · {v.used?'Used':'Available'}{!v.used&&<small style={{display:'block',overflowWrap:'anywhere'}}>{v.id}</small>}</p>):<p>No vouchers redeemed yet.</p>}</section></>}</main><nav className="portal-bottom-nav" aria-label="Member menu">{[['home','Home',Home],['booking','Visits',CalendarDays],['photos','Photos',PhotoIcon],['wallet','Account',Wallet]].map(([id,label,Icon])=><button key={id} aria-current={page===id?"page":undefined} className={page===id?'active':''} onClick={()=>navigate(id)}><Icon size={20}/><span>{label}</span></button>)}</nav></div>
 }
 export function MemberSettings({isAdmin}){
  const [data,setData]=useState({offers:[],slots:[]}),[error,setError]=useState(''),[busy,setBusy]=useState(false)

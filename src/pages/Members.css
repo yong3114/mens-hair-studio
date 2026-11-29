@@ -8,7 +8,7 @@
 .member-layout .portal-section .btn{min-height:44px;white-space:normal;text-align:left}
 .member-layout .member-needed{display:block;margin-top:4px;color:#624d36}
 .member-layout .portal-section small+.field{margin-top:14px}
-.member-layout .portal-bottom-nav{grid-template-columns:repeat(3,1fr)}
+.member-layout .portal-bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 .member-layout :focus-visible{outline:3px solid #6e855f;outline-offset:2px}
 @media(max-width:640px){.member-layout .portal-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.member-layout .portal-main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.member-layout .portal-preview-bar{flex-wrap:wrap}}
 .member-layout .member-visit-fields{grid-column:1/-1}
@@ -17,3 +17,9 @@
 .member-layout .pending-visit small{font-size:14px}
 .member-layout .portal-section article+article{border-top:1px solid #e5e4dc;margin-top:12px;padding-top:12px}
 .member-layout .portal-profile+div .btn{margin:8px 8px 0 0}
+
+.member-photo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:12px;margin-top:12px}
+.member-photo-grid h3{margin-bottom:6px;font-size:14px}
+.member-photo-thumb{display:block;width:100%;padding:0;margin:0 0 8px;border:0;border-radius:12px;overflow:hidden;background:var(--paper);cursor:zoom-in}
+.member-photo-thumb img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain}
+.member-photo-full{display:block;max-width:100%;max-height:70vh;object-fit:contain;margin:auto}

@@ -1,0 +1,3 @@
+# Members authenticate with their studio session. Preview uses the staff JWT.
+[functions.member-photos]
+verify_jwt = false

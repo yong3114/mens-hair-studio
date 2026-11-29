@@ -31,12 +31,31 @@ export const formToAppointment = (f) => ({
 
 export function monthCells(cursor){const first=new Date(cursor.getFullYear(),cursor.getMonth(),1);const start=startOfWeek(first,true);return Array.from({length:42},(_,i)=>addDays(start,i))}
 export function weekDays(cursor){const s=startOfWeek(cursor,true);return Array.from({length:7},(_,i)=>addDays(s,i))}
-export function slotTimes(){const out=[];for(let h=SLOT_START;h<SLOT_END;h++){out.push(`${String(h).padStart(2,'0')}:00`,`${String(h).padStart(2,'0')}:30`)}return out}
-export function slotIndex(value){const [h,m]=studioTime(value).split(':').map(Number);return ((h-SLOT_START)*60+m)/SLOT_MINUTES}
-export function eventHeight(duration){return Math.max(1,Number(duration||30)/SLOT_MINUTES)}
+export function slotTimes(start=SLOT_START,end=SLOT_END){const out=[];for(let h=start;h<end;h++){out.push(`${String(h).padStart(2,'0')}:00`,`${String(h).padStart(2,'0')}:30`)}return out}
+export function slotIndex(value,start=SLOT_START){const [h,m]=studioTime(value).split(':').map(Number);return ((h-start)*60+m)/SLOT_MINUTES}
+export function eventHeight(duration){return Number(duration||30)/SLOT_MINUTES}
 export function moveAppointmentTo(appointment,date,time=null){return {...appointment,scheduled_at:studioInstant(localDateKey(date),time||studioTime(appointment.scheduled_at)).toISOString()}}
 function calendarRange(view,cursor){if(view==='month'){const start=new Date(cursor.getFullYear(),cursor.getMonth()-1,1);const end=new Date(cursor.getFullYear(),cursor.getMonth()+2,1);return[start,end]}if(view==='week'){const start=startOfWeek(cursor,true);const end=addDays(start,7);return[start,end]}const start=new Date(cursor);start.setHours(0,0,0,0);const end=addDays(start,1);return[start,end]}
 
 export function rangeForView(view,cursor){
  return calendarRange(view,cursor).map(date=>studioInstant(localDateKey(date)))
+}
+
+export function dayColumns(items){
+  const layout=[]
+  let group=[],ends=[]
+  const finish=()=>{
+    for(const entry of group)layout.push({...entry,columns:ends.length})
+    group=[];ends=[]
+  }
+  for(const item of items){
+    const start=new Date(item.scheduled_at).getTime()
+    if(ends.length&&ends.every(end=>end<=start))finish()
+    let column=ends.findIndex(end=>end<=start)
+    if(column<0)column=ends.length
+    ends[column]=start+Number(item.duration_min||30)*60000
+    group.push({item,column})
+  }
+  finish()
+  return layout
 }

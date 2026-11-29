@@ -30,7 +30,7 @@ function BookingPersonPicker({consultation,leadId,customerId,leads,customers,onS
      {customerMatches.length>0&&<><div className="picker-group">Clients</div>{customerMatches.map(x=><button type="button" key={`customer-${x.id}`} onMouseDown={e=>e.preventDefault()} onClick={()=>choose('customer',x.id)}><span className="picker-result-type client">Client</span><div><strong>{customerLabel(x)}</strong><small>{[x.phone,x.area].filter(Boolean).join(' · ')||x.lifecycle_stage||'Signed client'}</small></div></button>)}</>}
      {!leadMatches.length&&!customerMatches.length&&<div className="picker-empty">No match. Try a name, WhatsApp name, phone or area.</div>}
    </div>}
-   {!selected&&<small className="picker-help">Type at least 1 character to search. This keeps long client lists fast.</small>}
+   {!selected&&<small className="picker-help">Search by name, phone or area.</small>}
  </div>
 }
 
@@ -96,7 +96,7 @@ export default function Appointments({isAdmin,prefill,onStartService,onStartCons
    document.removeEventListener('visibilitychange',poll)
   }
  },[cursor.getFullYear(),cursor.getMonth(),cursor.getDate(),queryView])
- useEffect(()=>{if(prefill?.record)openForPrefill(prefill)},[prefill?.kind,prefill?.record?.id,prefill?.service_type])
+ useEffect(()=>{if(prefill?.kind==='new')openNew();else if(prefill?.record)openForPrefill(prefill)},[prefill?.kind,prefill?.record?.id,prefill?.service_type])
  const visibleRows=useMemo(()=>assignee==='all'?rows:rows.filter(x=>String(x.assigned_user_id||'')===assignee),[rows,assignee])
  const byDay=useMemo(()=>{const m={};visibleRows.forEach(x=>{const k=studioDay(x.scheduled_at);(m[k] ||= []).push(x)});Object.values(m).forEach(v=>v.sort((a,b)=>new Date(a.scheduled_at)-new Date(b.scheduled_at)));return m},[visibleRows])
  const rangeDays = queryView==='day' ? [cursor] : queryView==='week' ? weekDays(cursor) : monthCells(cursor)
@@ -154,7 +154,7 @@ export default function Appointments({isAdmin,prefill,onStartService,onStartCons
 
  const removeBooking=async()=>{if(!editing)return;if(['in_progress','completed'].includes(form.status)){setError('Started or completed bookings cannot be deleted here. Delete the test client/history instead.');return}if(!confirm('Delete this booking? This is intended for test or incorrect bookings.'))return;try{await deleteAppointment(editing);setOpen(false);setEditing(null);setNotice('Booking deleted');setTimeout(()=>setNotice(''),2200);await load()}catch(e){setError(e.message)}}
  return <div className="page calendar-page">
-  <div className="page-head"><div><span className="eyebrow">SCHEDULE</span><h1>Calendar</h1><p>Consultations and technical services share one calendar, but use different workflows.</p></div><button className="btn btn-primary" onClick={()=>openNew(cursor,'10:00')}><Plus size={18}/>New booking</button></div>
+  <div className="page-head"><div><h1>Calendar</h1></div><button className="btn btn-primary" onClick={()=>openNew(cursor,'10:00')}><Plus size={18}/>New booking</button></div>
   <VisitInbox profiles={profiles} onConfirmed={async(date,staff)=>{
    const day=studioDateCursor(date)
    setView('day')
@@ -177,7 +177,7 @@ export default function Appointments({isAdmin,prefill,onStartService,onStartCons
     : <TimeGrid days={rangeDays} rowsByDay={byDay} onNew={openNew} onEdit={edit} onMove={move}/>)}
   {view==='agenda'&&<Agenda rowsByDay={Object.fromEntries(Object.entries(byDay).filter(([key])=>key.startsWith(localDateKey(cursor).slice(0,7))))} onEdit={edit}/>}
   {view==='map'&&<MapView home={home} selected={selectedMap} setSelected={setSelectedMap}/>}
-  <Drawer open={open} onClose={()=>{if(!saveLock.current)setOpen(false)}} title={editing?'Booking details':'New booking'} eyebrow="BOOKING"><form className="form-grid booking-form" onSubmit={submit}>
+  <Drawer open={open} onClose={()=>{if(!saveLock.current)setOpen(false)}} title={editing?'Booking details':'New booking'} eyebrow=""><form className="form-grid booking-form" onSubmit={submit}>
    {error&&<div ref={errorBox} tabIndex={-1} role="alert" className="notice danger span-2">{error}</div>}
    <Field label="Booking type"><select value={form.service_type} onChange={e=>changeService(e.target.value)}>{serviceTypes.map(x=><option key={x}>{x}</option>)}</select></Field>
    {isConsultationType(form.service_type)?<Field label="Lead / existing client"><BookingPersonPicker consultation leadId={form.lead_id} customerId={form.customer_id} leads={leads} customers={customers} onSelectLead={id=>id?selectConsultPerson(`lead:${id}`):setForm({...form,lead_id:''})} onSelectCustomer={id=>id?selectConsultPerson(`customer:${id}`):setForm({...form,customer_id:''})}/></Field>:<Field label="Signed client"><BookingPersonPicker consultation={false} leadId="" customerId={form.customer_id} leads={leads} customers={customers} onSelectLead={()=>{}} onSelectCustomer={id=>id?selectCustomer(id):setForm({...form,customer_id:'',address:'',place_name:'',google_place_id:'',lat:null,lng:null,google_maps_url:''})}/></Field>}

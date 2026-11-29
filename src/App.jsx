@@ -77,7 +77,7 @@ function StaffApp(){
  if(page==='portal-preview'&&portalCustomerId)return <CustomerPortalPreview id={portalCustomerId} onExit={()=>window.history.back()}/>
 
  let content
- if(page==='dashboard')content=<Dashboard go={go} profile={profile} onStartService={openAppointment} onStartConsultation={openAppointment}/>
+ if(page==='dashboard')content=<Dashboard onNewBooking={()=>{navigate('appointments');setAppointmentPrefill({kind:'new'})}} go={go} profile={profile} onStartService={openAppointment} onStartConsultation={openAppointment}/>
  else if(page==='leads')content=<Leads isAdmin={isAdmin} onBookConsultation={lead=>bookFor(lead,'lead','Studio Consultation')}/>
  else if(page==='customers')content=customerId?<CustomerDetail isAdmin={isAdmin} id={customerId} onBack={()=>window.history.back()} onBook={(c,type)=>bookFor(c,'customer',type)} onService={x=>{navigate('services');setServicePrefill(x)}} onAppointmentAction={openAppointment} onPreviewPortal={()=>previewCustomer(customerId)} onDeleted={()=>navigate('customers',{replace:true})}/>:<Customers onOpen={viewCustomer}/>
  else if(page==='appointments')content=<Appointments isAdmin={isAdmin} prefill={appointmentPrefill} onStartService={openAppointment} onStartConsultation={openAppointment}/>

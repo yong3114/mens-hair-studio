@@ -66,22 +66,35 @@ export default function Appointments({isAdmin,prefill,onStartService,onStartCons
  const [saving,setSaving]=useState(false)
  useEffect(()=>{if(error)errorBox.current?.focus()},[error])
  const queryView=['agenda','map'].includes(view)?'month':view
- const load=async()=>{const version=++request.current;const[start,end]=rangeForView(queryView,cursor);const[a,c,l,p]=await Promise.all([listAppointments(start.toISOString(),end.toISOString()),listCustomers(),listLeads(),listProfiles()]);if(version!==request.current)return;setRows(a);setCustomers(c);setLeads(l);setProfiles(p)}
+ const bookingRead=useRef(0)
+ const refreshBookings=async()=>{
+  const version=++bookingRead.current
+  const [start,end]=rangeForView(queryView,cursor)
+  const records=await listAppointments(start.toISOString(),end.toISOString())
+  if(version===bookingRead.current)setRows(records)
+ }
+ const load=async()=>{
+  const version=++request.current
+  const [,clients,contacts,team]=await Promise.all([refreshBookings(),listCustomers(),listLeads(),listProfiles()])
+  if(version!==request.current)return
+  setCustomers(clients);setLeads(contacts);setProfiles(team)
+ }
  useEffect(()=>{
-  let active=true,latest=0
+  let active=true
   load().catch(e=>{if(active)setNotice(e.message)})
-  const refreshBookings=async()=>{
-   if(document.hidden)return
-   const seq=++latest
-   const [start,end]=rangeForView(queryView,cursor)
-   try{
-    const records=await listAppointments(start.toISOString(),end.toISOString())
-    if(active&&seq===latest)setRows(records)
-   }catch{/* Retain the current calendar until the next refresh. */}
+  const poll=()=>{
+   if(!document.hidden)refreshBookings().catch(()=>{})
   }
-  const timer=setInterval(refreshBookings,30000)
-  window.addEventListener('focus',refreshBookings)
-  return ()=>{active=false;request.current++;clearInterval(timer);window.removeEventListener('focus',refreshBookings)}
+  const timer=setInterval(poll,30000)
+  window.addEventListener('focus',poll)
+  document.addEventListener('visibilitychange',poll)
+  return ()=>{
+   active=false
+   request.current++;bookingRead.current++
+   clearInterval(timer)
+   window.removeEventListener('focus',poll)
+   document.removeEventListener('visibilitychange',poll)
+  }
  },[cursor.getFullYear(),cursor.getMonth(),cursor.getDate(),queryView])
  useEffect(()=>{if(prefill?.record)openForPrefill(prefill)},[prefill?.kind,prefill?.record?.id,prefill?.service_type])
  const visibleRows=useMemo(()=>assignee==='all'?rows:rows.filter(x=>String(x.assigned_user_id||'')===assignee),[rows,assignee])
@@ -142,7 +155,14 @@ export default function Appointments({isAdmin,prefill,onStartService,onStartCons
  const removeBooking=async()=>{if(!editing)return;if(['in_progress','completed'].includes(form.status)){setError('Started or completed bookings cannot be deleted here. Delete the test client/history instead.');return}if(!confirm('Delete this booking? This is intended for test or incorrect bookings.'))return;try{await deleteAppointment(editing);setOpen(false);setEditing(null);setNotice('Booking deleted');setTimeout(()=>setNotice(''),2200);await load()}catch(e){setError(e.message)}}
  return <div className="page calendar-page">
   <div className="page-head"><div><span className="eyebrow">SCHEDULE</span><h1>Calendar</h1><p>Consultations and technical services share one calendar, but use different workflows.</p></div><button className="btn btn-primary" onClick={()=>openNew(cursor,'10:00')}><Plus size={18}/>New booking</button></div>
-  <VisitInbox profiles={profiles} onConfirmed={async date=>{await load();setCursor(studioDateCursor(date));setNotice('Member visit confirmed')}}/>
+  <VisitInbox profiles={profiles} onConfirmed={async(date,staff)=>{
+   const day=studioDateCursor(date)
+   setView('day')
+   if(assignee!=='all')setAssignee(staff)
+   setCursor(day)
+   setNotice('Member visit confirmed')
+   if(view==='day'&&localDateKey(day)===localDateKey(cursor))await refreshBookings().catch(()=>setNotice('Member visit confirmed. Refresh the calendar to see it.'))
+  }}/>
   {notice&&<div className="toast-inline">{notice}</div>}
   <div className="calendar-commandbar"><Tabs value={view} onChange={setView} items={[{value:'month',label:'Month'},{value:'week',label:'Week'},{value:'day',label:'Day'},{value:'agenda',label:'Agenda'},{value:'map',label:'Map'}]}/><div className="calendar-nav"><button className="icon-btn" aria-label="Previous period" onClick={()=>nav(-1)}><ChevronLeft size={19}/></button><button className="btn btn-ghost btn-sm" onClick={()=>setCursor(studioDateCursor())}>Today</button><strong>{label}</strong><button className="icon-btn" aria-label="Next period" onClick={()=>nav(1)}><ChevronRight size={19}/></button></div><div className="calendar-filters"><input aria-label="Jump to date" className="date-jump" type="date" value={localDateKey(cursor)} onChange={e=>e.target.value&&setCursor(new Date(`${e.target.value}T12:00:00`))}/><select aria-label="Team filter" value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="all">All team</option>{profiles.map(p=><option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div></div>
   {view!=='map' && reminders.length>0 && <section className="panel" aria-label="Lead follow-ups" style={{padding:'1rem'}}><h3>Lead follow-ups</h3><ul>{reminders.map(lead=><li key={lead.id}><time dateTime={lead.follow_up_date}>{lead.follow_up_date}</time> · {leadLabel(lead)}</li>)}</ul></section>}

@@ -78,11 +78,30 @@ export function RequestVisit({data,memberKey,disabled,refresh}){
 }
 export function VisitInbox({profiles,onConfirmed}){
  const [rows,setRows]=useState([]),[error,setError]=useState(''),[busy,setBusy]=useState(false)
- const load=useCallback(async()=>{try{setRows(await rpc('staff_visit_requests',{}));setError('')}catch(err){setError(err.message)}},[])
- useEffect(()=>{load();const timer=setInterval(load,30000);window.addEventListener('focus',load);return()=>{clearInterval(timer);window.removeEventListener('focus',load)}},[load])
+ const readVersion=useRef(0)
+ const load=useCallback(async()=>{
+  const version=++readVersion.current
+  try{
+   const pending=await rpc('staff_visit_requests',{})
+   if(version===readVersion.current){setRows(pending);setError('')}
+  }catch(err){if(version===readVersion.current)setError(err.message)}
+ },[])
+ useEffect(()=>{
+  const poll=()=>{if(!document.hidden)load()}
+  load()
+  const timer=setInterval(poll,30000)
+  window.addEventListener('focus',poll)
+  document.addEventListener('visibilitychange',poll)
+  return ()=>{
+   readVersion.current++
+   clearInterval(timer)
+   window.removeEventListener('focus',poll)
+   document.removeEventListener('visibilitychange',poll)
+  }
+ },[load])
  async function confirm(e,r){
   e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));setBusy(true);setError('')
-  try{await rpc('confirm_visit_request',{p_id:r.id,p_start:malaysiaTime(v.starts),p_minutes:Number(v.minutes),p_staff:v.staff});await load();await onConfirmed(new Date(malaysiaTime(v.starts)))}catch(err){setError(err.message)}finally{setBusy(false)}
+  try{await rpc('confirm_visit_request',{p_id:r.id,p_start:malaysiaTime(v.starts),p_minutes:Number(v.minutes),p_staff:v.staff});await load();await onConfirmed(new Date(malaysiaTime(v.starts)),v.staff)}catch(err){setError(err.message)}finally{setBusy(false)}
  }
  return <section className="panel"><details><summary>Member visit requests ({rows.length})</summary>
  {!rows.length&&<p>No pending requests.</p>}{rows.map(r=><form className="form-grid" key={r.id} onSubmit={e=>confirm(e,r)}>

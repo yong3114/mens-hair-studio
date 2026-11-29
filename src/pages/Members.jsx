@@ -46,8 +46,9 @@ export default function Members({previewId,onExit,onRecords}){
  useEffect(()=>{
   if(!key&&!previewId)return
   const poll=()=>{if(!document.hidden&&!lock.current)refresh()}
+  document.addEventListener('visibilitychange',poll)
   refresh();window.addEventListener('focus',poll);const timer=setInterval(poll,30000)
-  return()=>{++readVersion.current;window.removeEventListener('focus',poll);clearInterval(timer)}
+  return()=>{++readVersion.current;window.removeEventListener('focus',poll);document.removeEventListener('visibilitychange',poll);clearInterval(timer)}
  },[key,previewId,refresh])
  function navigate(next){
   if(!previewId&&next!==page)window.history.pushState({...window.history.state,memberTab:next},'')

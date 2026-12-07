@@ -115,11 +115,19 @@ export async function listConsumables(){ return ok(await supabase.from('consumab
 export async function saveConsumable(payload,id){ return ok(id ? await supabase.from('consumables').update(payload).eq('id',id).select().single() : await supabase.from('consumables').insert(payload).select().single()) }
 export async function adjustConsumable(id,qty,reason){ const {data,error}=await supabase.rpc('adjust_consumable',{p_consumable_id:id,p_delta:qty,p_reason:reason}); if(error)throw error; return data }
 
-export async function createPayment(payload){ return ok(await supabase.from('payments').insert(payload).select().single()) }
+export async function createPayment(payload,dealId){
+  return ok(await supabase.rpc('record_payment',{p_payload:payload,p_deal_id:dealId,p_allocated_amount:dealId?payload.amount:null}))
+}
+export async function listCustomerDeals(id){
+  return ok(await supabase.from('deals').select('id,signed_at,final_price,balance_amount').eq('customer_id',id).neq('status','cancelled').order('signed_at',{ascending:false}))
+}
 export async function updatePayment(id,payload){ return ok(await supabase.from('payments').update(payload).eq('id',id).select().single()) }
 export async function deletePayment(id){ return ok(await supabase.from('payments').delete().eq('id',id)) }
 export async function createCredit(payload){ return ok(await supabase.from('credit_transactions').insert(payload).select().single()) }
-export async function listPayments(){ return ok(await supabase.from('payments').select('*,customers(name,whatsapp_name)').order('created_at',{ascending:false}).limit(500)) }
+export async function paymentRegister(search,tab,page){
+  return ok(await supabase.rpc('payment_register',{p_search:search,p_tab:tab,p_page:page}))
+}
+
 
 export async function listNotifications(userId){ return ok(await supabase.from('notifications').select('*').eq('recipient_user_id',userId).order('created_at',{ascending:false}).limit(50)) }
 export async function markNotificationRead(id){ return ok(await supabase.from('notifications').update({read_at:new Date().toISOString()}).eq('id',id).select().single()) }

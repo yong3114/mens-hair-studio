@@ -26,4 +26,4 @@ Lead → Follow-up → Consultation → Signed / Follow Up / Lost → Client →
 
 完整步骤看：`V2.3.4_UPDATE_CN.md`
 
-> `02_FINAL_RLS_LOCKDOWN.sql` 暂时仍不要 Run，等 Customer Portal + Automation 权限完成后再做最终锁定。
+新建空库时，用空的 Supabase 项目，先确认 pgcrypto 已装在 extensions schema。依次执行 supabase 下的 01、03、04、05、06、07、08、23、24，再执行 02，最后按文件名顺序运行 migrations/。07 只用于空库，已有营业数据请按已应用迁移升级。员工、会员接送 WhatsApp 号码需单独配置。

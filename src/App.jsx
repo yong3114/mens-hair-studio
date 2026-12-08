@@ -72,7 +72,7 @@ function StaffApp(){
  const viewCustomer=id=>navigate('customers',{customer:id})
  const previewCustomer=id=>navigate('portal-preview',{portal:id})
  const openAppointment=a=>{if(isConsultationType(a.service_type)){navigate('sales');setSalesPrefill(a)}else{navigate('services');setServicePrefill({appointment:a,customer:a.customers||null})}}
- const bookFor=(record,kind='customer',service_type=null)=>{navigate('appointments');setAppointmentPrefill({kind,record,service_type})}
+ const bookFor=(record,kind='customer',service_type=null,dealId=null)=>{navigate('appointments');setAppointmentPrefill({kind,record,service_type,dealId})}
 
  if(page==='portal-preview'&&portalCustomerId)return <CustomerPortalPreview id={portalCustomerId} onExit={()=>window.history.back()}/>
 
@@ -81,7 +81,7 @@ function StaffApp(){
  else if(page==='leads')content=<Leads isAdmin={isAdmin} onBookConsultation={lead=>bookFor(lead,'lead','Studio Consultation')}/>
  else if(page==='customers')content=customerId?<CustomerDetail isAdmin={isAdmin} id={customerId} onBack={()=>window.history.back()} onBook={(c,type)=>bookFor(c,'customer',type)} onService={x=>{navigate('services');setServicePrefill(x)}} onAppointmentAction={openAppointment} onPreviewPortal={()=>previewCustomer(customerId)} onDeleted={()=>navigate('customers',{replace:true})}/>:<Customers onOpen={viewCustomer}/>
  else if(page==='appointments')content=<Appointments isAdmin={isAdmin} prefill={appointmentPrefill} onStartService={openAppointment} onStartConsultation={openAppointment}/>
- else if(page==='sales')content=<Sales prefill={salesPrefill} onDone={()=>setSalesPrefill(null)} onViewCustomer={viewCustomer} onBookInstallation={c=>bookFor(c,'customer','New System Installation')}/>
+ else if(page==='sales')content=<Sales prefill={salesPrefill} onDone={()=>setSalesPrefill(null)} onViewCustomer={viewCustomer} onBookInstallation={(c,id)=>bookFor(c,'customer','New System Installation',id)}/>
  else if(page==='services')content=<Services prefill={servicePrefill} onDone={()=>setServicePrefill(null)} onViewCustomer={viewCustomer} onBook={(c,type)=>bookFor(c,'customer',type)} onAddMedia={x=>{navigate('media');setMediaPrefill(x)}}/>
  else if(page==='inventory')content=<Inventory/>
  else if(page==='payments')content=<Payments isAdmin={isAdmin}/>

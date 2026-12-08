@@ -129,3 +129,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--studio-action);box-sh
     height: 16px;
   }
 }
+
+.desk-review {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid #d6e1dc;
+  border-radius: 14px;
+  background: #f2f6f4;
+  color: #244438;
+  min-width: 0;
+}
+.desk-review select { width: 100%; min-width: 0; }
+.desk-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.desk-summary strong { font-size: 19px; font-variant-numeric: tabular-nums; }
+.desk-review small { overflow-wrap: anywhere; }

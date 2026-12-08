@@ -87,7 +87,7 @@ export async function startConsultation(appointmentId,consultantId=null){ const 
 export async function completeConsultation(consultationId,outcome,payload={}){ const {data,error}=await supabase.rpc('complete_consultation',{p_consultation_id:consultationId,p_outcome:outcome,p_payload:payload}); if(error)throw error; return data }
 export async function listDeals(limit=300){ return ok(await supabase.from('deals').select('*,customers(id,name,whatsapp_name,phone,lifecycle_stage),hair_systems(id,code,status)').order('signed_at',{ascending:false}).limit(limit)) }
 
-export async function listServices(limit=300){ return ok(await supabase.from('services').select('*,customers(id,name,whatsapp_name,phone),appointments(id,scheduled_at,duration_min,status),profiles!services_technician_id_fkey(id,full_name)').order('created_at',{ascending:false}).limit(limit)) }
+export async function listServices(limit=300){ return ok(await supabase.from('services').select('*,customers(id,name,whatsapp_name,phone),appointments(id,scheduled_at,duration_min,status,installation_deal_id),profiles!services_technician_id_fkey(id,full_name)').order('created_at',{ascending:false}).limit(limit)) }
 export async function startService(payload){ const {data,error}=await supabase.rpc('start_service',{p_customer_id:payload.customer_id,p_appointment_id:payload.appointment_id||null,p_service_type:payload.service_type,p_technician_id:payload.technician_id||null,p_started_at:payload.started_at||new Date().toISOString()}); if(error)throw error; return data }
 export async function completeService(payload,consumptions=[]){ const { data, error } = await supabase.rpc('complete_service', { p_payload: payload, p_consumptions: consumptions }); if(error) throw error; return data }
 
@@ -115,11 +115,11 @@ export async function listConsumables(){ return ok(await supabase.from('consumab
 export async function saveConsumable(payload,id){ return ok(id ? await supabase.from('consumables').update(payload).eq('id',id).select().single() : await supabase.from('consumables').insert(payload).select().single()) }
 export async function adjustConsumable(id,qty,reason){ const {data,error}=await supabase.rpc('adjust_consumable',{p_consumable_id:id,p_delta:qty,p_reason:reason}); if(error)throw error; return data }
 
-export async function createPayment(payload,dealId){
-  return ok(await supabase.rpc('record_payment',{p_payload:payload,p_deal_id:dealId,p_allocated_amount:dealId?payload.amount:null}))
+export async function createPayment(payload,dealId,requestId){
+  return ok(await supabase.rpc('save_desk_receipt',{p_request:requestId,p_payload:payload,p_deal:dealId}))
 }
 export async function listCustomerDeals(id){
-  return ok(await supabase.from('deals').select('id,signed_at,final_price,balance_amount').eq('customer_id',id).neq('status','cancelled').order('signed_at',{ascending:false}))
+  return ok(await supabase.from('deals').select('id,signed_at,status,final_price,balance_amount,hair_systems(code)').eq('customer_id',id).neq('status','cancelled').order('signed_at',{ascending:false}))
 }
 export async function updatePayment(id,payload){ return ok(await supabase.from('payments').update(payload).eq('id',id).select().single()) }
 export async function deletePayment(id){ return ok(await supabase.from('payments').delete().eq('id',id)) }
@@ -145,8 +145,5 @@ export async function uploadMedia(file, customerId, serviceId, kind, consent){
 export async function deleteMedia(row){ const storage = await supabase.storage.from('customer-media').remove([row.storage_path]); ok(storage); return ok(await supabase.from('media').delete().eq('id',row.id)) }
 
 export async function exportAll(){
-  const tables=['profiles','leads','lead_followups','customers','appointments','consultations','deals','services','hair_systems','consumables','inventory_movements','payments','credit_transactions','media','notifications','activity_log']
-  const out={exported_at:new Date().toISOString(),version:'2.3.5',data:{}}
-  for(const t of tables){ const r=await supabase.from(t).select('*'); out.data[t]=ok(r) }
-  return out
+ return ok(await supabase.rpc('export_business_snapshot'))
 }

@@ -14,7 +14,7 @@ export const appointmentBlank = (when = studioDateCursor(Date.now()+86400000)) =
 
 export const appointmentToForm = (x) => ({
   ...appointmentBlank(new Date(x.scheduled_at)),
-  customer_id:x.customer_id||'', lead_id:x.lead_id||'',
+  installation_deal_id:x.installation_deal_id||'', customer_id:x.customer_id||'', lead_id:x.lead_id||'',
   service_type:x.service_type||'Maintenance', date:studioDay(x.scheduled_at), time:studioTime(x.scheduled_at),
   duration_min:Number(x.duration_min||60), assigned_user_id:x.assigned_user_id||'', location_type:x.location_type||'studio',
   address:x.address||'',place_name:x.place_name||'',google_place_id:x.google_place_id||'',lat:x.lat ?? null,lng:x.lng ?? null,google_maps_url:x.google_maps_url||'',
@@ -22,7 +22,7 @@ export const appointmentToForm = (x) => ({
 })
 
 export const formToAppointment = (f) => ({
-  customer_id:f.customer_id||null, lead_id:f.lead_id||null,
+  installation_deal_id:f.service_type==='New System Installation'?(f.installation_deal_id||null):null, customer_id:f.customer_id||null, lead_id:f.lead_id||null,
   service_type:f.service_type||'Maintenance',scheduled_at:studioInstant(f.date,f.time).toISOString(),duration_min:Number(f.duration_min||60),
   assigned_user_id:f.assigned_user_id||null,location_type:f.location_type||'studio',address:f.address?.trim()||null,place_name:f.place_name?.trim()||null,
   google_place_id:f.google_place_id?.trim()||null,lat:f.lat===''||f.lat==null?null:Number(f.lat),lng:f.lng===''||f.lng==null?null:Number(f.lng),google_maps_url:f.google_maps_url?.trim()||null,

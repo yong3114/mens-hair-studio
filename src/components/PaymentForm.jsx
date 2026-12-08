@@ -6,7 +6,7 @@ import {Field,Modal} from './UI'
 export default function PaymentForm({customers,customerId='',onClose,onSaved}){
  const [form,setForm]=useState({customer_id:customerId,type:'sale',method:'DuitNow QR',status:'paid',deal_id:'',amount:'',reference:'',notes:''})
  const [deals,setDeals]=useState([]),[loading,setLoading]=useState(false),[error,setError]=useState(''),[lookupError,setLookupError]=useState(''),[retry,setRetry]=useState(0)
- const [busy,setBusy]=useState(false),lock=useRef(false)
+ const [busy,setBusy]=useState(false),lock=useRef(false),attempt=useRef(null)
  const update=(key,value)=>setForm(f=>({...f,[key]:value}))
  useEffect(()=>{
    let active=true
@@ -23,7 +23,13 @@ export default function PaymentForm({customers,customerId='',onClose,onSaved}){
    lock.current=true;setBusy(true);setError('')
    try{
      const {deal_id,...payment}=form
-     await createPayment({...payment,amount:Number(payment.amount)},deal_id||null)
+     const payload={...payment,amount:Number(payment.amount)}
+     const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([payload,deal_id])))
+     const signature='studio-receipt-'+Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')
+     if(attempt.current?.signature!==signature)attempt.current={signature,id:sessionStorage.getItem(signature)||crypto.randomUUID()}
+     sessionStorage.setItem(signature,attempt.current.id)
+     await createPayment(payload,deal_id||null,attempt.current.id)
+     sessionStorage.removeItem(signature)
    }catch(e){setError(e.message);lock.current=false;setBusy(false);return}
    onClose();onSaved()
  }
@@ -37,7 +43,8 @@ export default function PaymentForm({customers,customerId='',onClose,onSaved}){
    <Field label="Status"><select value={form.status} onChange={e=>update('status',e.target.value)}>{(form.type==='refund'?['refunded']:['paid','outstanding']).map(v=><option key={v}>{v}</option>)}</select></Field>
    <Field label="Reference"><input value={form.reference} onChange={e=>update('reference',e.target.value)}/></Field>
    <Field label="Notes"><textarea value={form.notes} onChange={e=>update('notes',e.target.value)}/></Field>
-   {error&&<p role="alert">{error}</p>}
+   <div className="desk-review"><div className="desk-summary"><span>{form.type==='refund'?'Refund amount':form.status==='outstanding'?'Amount due':'Amount received'}</span><strong>{money(Number(form.amount)||0)}</strong></div><small>{customerLabel(customers?.find(c=>c.id===form.customer_id)||{})} · {form.method}</small></div>
+   {error&&<p role="alert" className="notice danger">{error}</p>}
    <div className="form-actions"><button type="button" className="btn btn-ghost" disabled={busy} onClick={close}>Cancel</button><button className="btn btn-primary" disabled={busy||(showDeals&&(loading||!!lookupError))}>{busy?'Saving…':'Save payment'}</button></div>
  </form></Modal>
 }

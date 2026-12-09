@@ -4,6 +4,34 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f5f5f7" />
+    <script>
+      if (new URLSearchParams(location.search).has('member')) {
+        const key = 'studio-member-theme'
+        const media = matchMedia('(prefers-color-scheme: dark)')
+        const root = document.documentElement
+        function apply(value) {
+          const preference = ['dark', 'light'].includes(value) ? value : 'system'
+          const mode = preference === 'system' ? (media.matches ? 'dark' : 'light') : preference
+          root.dataset.memberPreference = preference
+          window.dispatchEvent(new Event('member-appearance-applied'))
+          root.dataset.memberTheme = mode
+          root.style.colorScheme = mode
+          root.style.backgroundColor = mode === 'dark' ? '#131316' : '#f5f5f7'
+          document.querySelector('meta[name="theme-color"]').content = root.style.backgroundColor
+        }
+        let saved
+        try { saved = localStorage.getItem(key) } catch {}
+        apply(saved)
+        media.addEventListener('change', () => apply(root.dataset.memberPreference))
+        window.addEventListener('storage', event => {
+          if (event.key === key || event.key === null) apply(event.newValue)
+        })
+        window.addEventListener('member-theme-change', event => {
+          apply(event.detail)
+          try { localStorage.setItem(key, root.dataset.memberPreference) } catch {}
+        })
+      }
+    </script>
     <meta name="description" content="Men's Hair Studio operations system" />
     <title>Men's Hair Studio</title>
   </head>

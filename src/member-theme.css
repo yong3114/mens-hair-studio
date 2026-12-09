@@ -46,3 +46,26 @@ html[data-audience=staff][data-studio-theme=dark] {
 [data-audience=staff][data-studio-theme=dark] :is(.btn-danger-ghost,.notice.danger,.stat-danger) { background:var(--red-soft); color:var(--red); }
 [data-audience=staff][data-studio-theme=dark] :is(.notice.success,.next-due,.month-event.status-completed,.time-event.status-completed) { background:var(--green-soft); color:var(--green); }
 [data-audience=staff][data-studio-theme=dark] :is(.notification-list>button,.responsive-table tbody tr,.picker-results>button,.place-suggestions>button,.sidebar nav button,.customer-card,.quick-grid button,.attention-grid button):hover { background:var(--card-soft); color:var(--ink); }
+
+/* Pair table surfaces and status text explicitly, including nested cell labels. */
+.responsive-table td .lead-next span { color:inherit; }
+.badge,.responsive-table td .badge { background:var(--badge-bg,#eff0ee); color:var(--badge-ink,#494f48); }
+.badge-success { --badge-bg:var(--green-soft); --badge-ink:var(--green); }
+.badge-warn { --badge-bg:var(--amber-soft); --badge-ink:#795016; }
+.badge-danger { --badge-bg:var(--red-soft); --badge-ink:var(--red); }
+[data-studio-theme=dark] {
+  --badge-bg:#35353e; --badge-ink:#e7e7ef;
+  --amber:#f4cb81; --amber-soft:#413321; --red:#ffa6a4; --red-soft:#42292d;
+}
+[data-studio-theme=dark] .badge-warn { --badge-ink:var(--amber); }
+[data-studio-theme=dark] .responsive-table th { background:var(--card-soft); color:var(--ink-soft); }
+[data-studio-theme=dark] .responsive-table td { border-color:var(--line); }
+[data-audience=staff][data-studio-theme=dark] .lead-table .row-overdue { background:#302723; color:var(--ink); }
+[data-audience=staff][data-studio-theme=dark] .lead-table .row-overdue:is(:hover,:focus-visible) { background:#42332b; color:var(--ink); }
+[data-studio-theme=dark] .lead-next.warn { color:var(--amber); }
+[data-studio-theme=dark] :is(.lead-filter-tabs button.active,.day-cell.today .day-num,.toast-inline) { background:var(--studio-tint); color:var(--studio-action); }
+[data-studio-theme=dark] .notification-count { background:#883044; color:white; }
+
+input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; }
+.tabs button:not(.active):not([aria-selected=true]),.day-cell.outside .day-num,.bottom-nav button:not(.active) { color:var(--muted); }
+[data-audience=staff][data-studio-theme=dark] .bottom-nav button.active { background:var(--studio-tint); color:var(--studio-action); }

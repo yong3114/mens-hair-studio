@@ -1,4 +1,4 @@
-import {MemberAppearance} from './MemberAppearance'
+import {Appearance} from '../components/Appearance'
 import React,{useEffect,useState} from 'react'
 import {Scissors} from 'lucide-react'
 import {supabase} from '../lib/supabase'
@@ -56,5 +56,5 @@ export function MemberLogin({initialNotice,ticket,onComplete,onExitSetup}){
  <button className="btn btn-primary" disabled={busy}>{setup?'Save password':'Sign in'}</button>
  {!setup&&<><button type="button" className="btn btn-ghost" onClick={()=>{setMode(legacy?'phone':'code');setError('');setStatus('')}}>{legacy?'Use mobile and password':'Use existing member code'}</button>
  <details><summary>First visit or forgot password?</summary><p>Contact the studio on WhatsApp. Staff will verify your identity and send a private setup or reset link to your registered number.</p></details></>}
- <MemberAppearance/><a href={window.location.pathname}>Staff login</a></form></div>
+ <Appearance/><a href={window.location.pathname}>Staff login</a></form></div>
 }

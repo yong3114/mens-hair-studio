@@ -1,27 +1,48 @@
 .member-appearance { max-width: 23rem; }
 .appearance-section { margin-bottom: 12px; }
 .login-card .member-appearance { padding-top: 12px; border-top: 1px solid var(--line); }
-html[data-member-theme=dark] {
+html[data-studio-theme=dark] {
   --paper: #131316; --card: #202024; --card-soft: #29292f;
   --ink: #f4f4f6; --ink-soft: #dedee4; --muted: #b5b5bf;
   --line: #42424b; --line-strong: #62626d; --accent: #bfc0cb;
   --accent-soft: #303037; --studio-action: #81baff; --studio-tint: #243954;
   --green: #a4e2bd; --green-soft: #203d30;
 }
-[data-member-theme=dark] body { background:var(--paper); color:var(--ink); }
-[data-member-theme=dark] :is(.login-card,.portal-preview-bar,.portal-empty-card,.portal-next-card,.portal-summary-grid article,.portal-bottom-nav,.panel,.modal,.modal-head,.modal-body,.drawer,.drawer-head,.drawer-body) {
+[data-studio-theme=dark] body { background:var(--paper); color:var(--ink); }
+[data-studio-theme=dark] :is(.login-card,.portal-preview-bar,.portal-empty-card,.portal-next-card,.portal-summary-grid article,.portal-bottom-nav,.panel,.modal,.modal-head,.modal-body,.drawer,.drawer-head,.drawer-body) {
   background:var(--card); color:var(--ink); border-color:var(--line);
 }
-[data-member-theme=dark] :is(input,select,textarea,.member-symbol,.portal-card-icon,.btn-ghost,.icon-btn,.member-layout .portal-actions button) {
+[data-studio-theme=dark] :is(input,select,textarea,.member-symbol,.portal-card-icon,.btn-ghost,.icon-btn,.member-layout .portal-actions button) {
   background:var(--card-soft); color:var(--ink); border-color:var(--line-strong);
 }
-[data-member-theme=dark] :is(.member-layout .points-card,.member-layout .points-card button,.member-layout .portal-bottom-nav button.active) {
+[data-studio-theme=dark] :is(.member-layout .points-card,.member-layout .points-card button,.member-layout .portal-bottom-nav button.active) {
   background:var(--studio-tint); color:var(--studio-action);
 }
-[data-member-theme=dark] :is(.member-layout .btn-primary,.login-card .btn-primary) { background:#085bb8; color:white; }
-[data-member-theme=dark] :is(.field,.portal-section h2,.member-title) { color:var(--ink); }
-[data-member-theme=dark] :is(.member-needed,.portal-system p,.login-card small) { color:var(--muted); }
-[data-member-theme=dark] a { color:var(--studio-action); }
-[data-member-theme=dark] .pending-visit { background:#423524; color:#ffe3b3; }
-[data-member-theme=dark] [role=alert] { color:#ffa9a9; }
-[data-member-theme=dark] .notice { background:var(--card-soft); }
+[data-studio-theme=dark] :is(.member-layout .btn-primary,.login-card .btn-primary) { background:#085bb8; color:white; }
+[data-studio-theme=dark] :is(.field,.portal-section h2,.member-title) { color:var(--ink); }
+[data-studio-theme=dark] :is(.member-needed,.portal-system p,.login-card small) { color:var(--muted); }
+[data-studio-theme=dark] a { color:var(--studio-action); }
+[data-studio-theme=dark] .pending-visit { background:#423524; color:#ffe3b3; }
+[data-studio-theme=dark] [role=alert] { color:#ffa9a9; }
+[data-studio-theme=dark] .notice { background:var(--card-soft); }
+
+/* Staff workspace surfaces and interactive states. */
+html[data-audience=staff][data-studio-theme=dark] {
+  --amber:#f4cb81; --amber-soft:#413321; --red:#ffa6a4; --red-soft:#42292d;
+  --blue:#aad1ff; --blue-soft:#263748;
+}
+[data-audience=staff][data-studio-theme=dark] :is(.sidebar,.mobile-top,.bottom-nav,.mobile-more,.notification-popover,.notification-list>button,.form-actions,.drawer .booking-actions,.responsive-table tr,.calendar-commandbar,.day-cell,.time-day,.picker-results,.place-suggestions,.search,.picker-search,.place-search,.customer-card,.stat-card,.agenda-items button,.quick-grid button,.attention-grid button) {
+  background:var(--card); color:var(--ink); border-color:var(--line);
+}
+[data-audience=staff][data-studio-theme=dark] :is(.btn-ghost,.icon-btn,.tabs,.week-head,.day-cell.outside,.timegrid-head,.time-axis,.mobile-more-grid button,.workflow-explainer>div,.spec-grid span,.lead-detail-hero,.lead-status-card,.status-workflow-card,.lead-workflow-strip,.lead-workflow-strip span,.lead-model-guide>div,.deal-specs span,.deal-summary>div,.desk-review,.time-block,.phone-week button,.outcome-picker button,.maintenance-chips button,.service-booking-summary,.live-service-panel,.live-service-grid>button,.consumable-use,.code-box,.avatar,.person-selected,.selected-place) {
+  background:var(--card-soft); color:var(--ink); border-color:var(--line);
+}
+[data-audience=staff][data-studio-theme=dark] :is(.sidebar nav button[aria-current=page],.bottom-nav button[aria-current=page],.mobile-more-grid button.active,.tabs button.active,.tabs button[aria-selected=true],.phone-week button[aria-pressed=true],.notification-list>button.unread,.month-event,.month-count,.time-event) {
+  background:var(--studio-tint); color:var(--studio-action);
+}
+[data-audience=staff][data-studio-theme=dark] :is(.brand-mark,.app-shell .btn-primary,.drawer .btn-primary,.modal .btn-primary) { background:#085bb8; color:white; }
+[data-audience=staff][data-studio-theme=dark] :is(.agenda-time,.quick-grid button svg,.bottom-nav button,.field-label) { color:var(--muted); }
+[data-audience=staff][data-studio-theme=dark] :is(.stat-warn,.lead-followup-box,.lead-table .row-overdue) { background:var(--amber-soft); color:var(--amber); }
+[data-audience=staff][data-studio-theme=dark] :is(.btn-danger-ghost,.notice.danger,.stat-danger) { background:var(--red-soft); color:var(--red); }
+[data-audience=staff][data-studio-theme=dark] :is(.notice.success,.next-due,.month-event.status-completed,.time-event.status-completed) { background:var(--green-soft); color:var(--green); }
+[data-audience=staff][data-studio-theme=dark] :is(.notification-list>button,.responsive-table tbody tr,.picker-results>button,.place-suggestions>button,.sidebar nav button,.customer-card,.quick-grid button,.attention-grid button):hover { background:var(--card-soft); color:var(--ink); }

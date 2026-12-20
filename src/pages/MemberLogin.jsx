@@ -1,6 +1,6 @@
+import {BrandLogo} from '../components/BrandLogo'
 import {Appearance} from '../components/Appearance'
 import React,{useEffect,useState} from 'react'
-import {Scissors} from 'lucide-react'
 import {supabase} from '../lib/supabase'
 
 async function call(name,args){
@@ -46,7 +46,7 @@ export function MemberLogin({initialNotice,ticket,onComplete,onExitSetup}){
   }catch(err){setError(err.message)}finally{setBusy(false)}
  }
  return <div className="login-shell member-entry"><form className="login-card" onSubmit={submit}>
- <div className="member-symbol"><Scissors size={28}/></div><h1>{setup?'Set your member password':'Member login'}</h1>
+ <BrandLogo/><h1>{setup?'Set your member password':'Member login'}</h1>
  {legacy?<label className="field">Private member code<input autoComplete="off" type="password" required value={code} onChange={e=>setCode(e.target.value)}/></label>:<>
  <label className="field">Country<select value={country} onChange={e=>setCountry(e.target.value)}><option value="60">Malaysia (+60)</option><option value="65">Singapore (+65)</option></select></label>
  <label className="field">Mobile number<input required type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)}/></label>

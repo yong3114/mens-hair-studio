@@ -8,7 +8,7 @@ const display=date=>new Date(date).toLocaleString('en-MY',{timeZone:'Asia/Kuala_
 const ride=n=>n ? 'JB CIQ pickup · '+n+' passenger(s), including member' : 'Arriving independently'
 
 export function whatsappLink(contact,name,r){
- const lines=['Studio visit request #'+r.id,'Name: '+name,'Service: '+r.service,'Preferred: '+display(r.preferred)+' MYT']
+ const lines=['Maybi Men’s Hair System · Visit request #'+r.id,'Name: '+name,'Service: '+r.service,'Preferred: '+display(r.preferred)+' MYT']
  if(r.alternative)lines.push('Alternative: '+display(r.alternative)+' MYT')
  lines.push(ride(r.passengers))
  if(r.note)lines.push('Notes: '+r.note)

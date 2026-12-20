@@ -1,13 +1,22 @@
 import React,{useEffect,useMemo,useState} from 'react'
 import { CalendarPlus, UserPlus, CreditCard, Play, Scissors, HandCoins, BellRing } from 'lucide-react'
-import { getDashboard } from '../lib/api'
+import {VisitInbox} from './VisitRequests'
+import SourceReport from './SourceReport'
+import { getDashboard,listProfiles } from '../lib/api'
 import { studioDay, studioZone, money, personLabel } from '../lib/utils'
 import { isConsultationType } from '../lib/calendar'
 import { Badge, Empty, Stat } from '../components/UI'
 
 export default function Dashboard({go,onNewBooking,profile,onStartService,onStartConsultation}){
  const [d,setD]=useState(null),[err,setErr]=useState('')
- useEffect(()=>{getDashboard(profile?.id).then(setD).catch(e=>setErr(e.message))},[profile?.id])
+ const [profiles,setProfiles]=useState([]),[revision,setRevision]=useState(0)
+ useEffect(()=>{
+  let active=true
+  Promise.all([getDashboard(profile?.id),listProfiles()]).then(([overview,team])=>{
+   if(active){setD(overview);setProfiles(team);setErr('')}
+  }).catch(e=>{if(active)setErr(e.message)})
+  return ()=>{active=false}
+ },[profile?.id,revision])
  const m=useMemo(()=>{
   if(!d)return null
   const today=studioDay(new Date())
@@ -25,7 +34,8 @@ export default function Dashboard({go,onNewBooking,profile,onStartService,onStar
  const act=a=>isConsultationType(a.service_type)?onStartConsultation?.(a):onStartService?.(a)
  return <div className="page studio-dashboard">
   <header className="studio-overview"><div><p className="overview-date">{new Date().toLocaleDateString('en-MY',{timeZone:studioZone,weekday:'long',day:'numeric',month:'long'})}</p><h1>Studio overview</h1></div><button className="btn btn-primary" onClick={onNewBooking}><CalendarPlus size={18}/>New booking</button></header>
-  {err&&<div className="notice danger">{err}</div>}
+  {err&&<div className="notice danger">{err} <button className="btn btn-ghost" onClick={()=>setRevision(r=>r+1)}>Retry</button></div>}
+  <VisitInbox expanded profiles={profiles} onConfirmed={()=>setRevision(r=>r+1)}/>
   {!m?<div className="skeleton panel">Loading...</div>:<>
    <div className="stats-grid"><Stat label="Today's bookings" value={m.todayAppts.length} sub="Consultations + services"/><Stat label="Follow-ups due" value={m.followups.length} sub="Scheduled sales follow-ups" tone={m.followups.length?'warn':'default'}/><Stat label="Signed this month" value={m.signedThisMonth.length} sub="New hair-system deals"/><Stat label="Sales today" value={money(m.sales)} sub="Paid transactions"/><Stat label="Outstanding" value={money(m.outstanding)} sub="Needs collection" tone={m.outstanding?'warn':'default'}/><Stat label="Maintenance due" value={m.maintenanceDue.length} sub="Active clients" tone={m.maintenanceDue.length?'warn':'default'}/></div>
    <div className="dashboard-grid studio-desk">
@@ -33,6 +43,7 @@ export default function Dashboard({go,onNewBooking,profile,onStartService,onStar
     <section className="panel"><div className="section-head"><div><h2>Quick actions</h2></div></div><div className="quick-grid"><button onClick={()=>go('leads')}><UserPlus/><span><strong>Leads</strong><small>Enquiries &amp; follow-ups</small></span></button><button onClick={()=>go('appointments')}><CalendarPlus/><span><strong>Calendar</strong><small>Consultation or service</small></span></button><button onClick={()=>go('sales')}><HandCoins/><span><strong>Consultations & deals</strong><small>Signed / follow-up / lost</small></span></button><button onClick={()=>go('payments')}><CreditCard/><span><strong>Payment</strong><small>Paid or outstanding</small></span></button></div></section>
    </div>
    {Boolean(m.followups.length||m.maintenanceDue.length||m.low.length||m.unread)&&<section className="panel attention-panel"><div className="section-head"><div><h2>Needs attention</h2></div></div><div className="attention-grid">{m.followups.length>0&&<button onClick={()=>go('leads')}><HandCoins/><span><strong>{m.followups.length} lead follow-up{m.followups.length>1?'s':''}</strong><small>Scheduled contact is due</small></span></button>}{m.maintenanceDue.length>0&&<button onClick={()=>go('services')}><Scissors/><span><strong>{m.maintenanceDue.length} maintenance due</strong><small>Active clients to contact</small></span></button>}{m.low.length>0&&<button onClick={()=>go('inventory')}><BellRing/><span><strong>{m.low.length} low-stock item{m.low.length>1?'s':''}</strong><small>Reorder soon</small></span></button>}{m.unread>0&&<div><BellRing/><span><strong>{m.unread} unread notification{m.unread>1?'s':''}</strong><small>Check the bell icon</small></span></div>}</div></section>}
+   <SourceReport/>
   </>}
  </div>
 }

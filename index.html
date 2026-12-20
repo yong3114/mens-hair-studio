@@ -7,6 +7,12 @@
     <script>
       {
         const audience = new URLSearchParams(location.search).has('member') ? 'member' : 'staff'
+        if (audience === 'member') {
+          const manifest = document.createElement('link')
+          manifest.rel = 'manifest'
+          manifest.href = './member.webmanifest'
+          document.head.append(manifest)
+        }
         const key = `studio-${audience}-theme`
         const media = matchMedia('(prefers-color-scheme: dark)')
         const root = document.documentElement

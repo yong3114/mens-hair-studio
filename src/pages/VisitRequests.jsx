@@ -21,8 +21,8 @@ async function rpc(name,args){
  return data
 }
 const hours=Array.from({length:24},(_,hour)=>String(hour).padStart(2,'0'))
-function VisitTime({name,title,optional=false}){
- const [date,setDate]=useState('')
+function VisitTime({name,title,optional=false,initialDate=''}){
+ const [date,setDate]=useState(initialDate)
  return <div className="field">
  <label>{title}<input aria-label={title} name={name+'Date'} type="date" min={localInput(Date.now()).slice(0,10)} required={!optional} value={date} onChange={e=>setDate(e.target.value)}/></label>
  {(!optional||date)&&<div style={{display:'flex',gap:8}}>
@@ -34,7 +34,7 @@ function requestedTime(values,name){
  if(!values[name+'Date'])return null
  return malaysiaTime(values[name+'Date']+'T'+values[name+'Hour']+':'+values[name+'Minute'])
 }
-export function RequestVisit({data,memberKey,disabled,refresh}){
+export function RequestVisit({data,memberKey,disabled,refresh,preferredDate}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[pickup,setPickup]=useState(false)
  const [formVersion,setFormVersion]=useState(0)
  const lock=useRef(false),attempt=useRef(null)
@@ -67,7 +67,7 @@ export function RequestVisit({data,memberKey,disabled,refresh}){
  <form className="form-grid" onSubmit={submit}><fieldset className="member-visit-fields" disabled={disabled||busy||!data.contact} style={{display:'grid',gap:12,border:0,padding:0,minWidth:0}}>
  <strong>{data.name}</strong>
  <label className="field">Service<select name="service">{services.map(x=><option key={x}>{x}</option>)}</select></label>
- <VisitTime key={"preferred"+formVersion} name="preferred" title="Preferred date (MYT)"/>
+ <VisitTime key={"preferred"+formVersion} name="preferred" title="Preferred date (MYT)" initialDate={formVersion===0?preferredDate:undefined}/>
  <VisitTime key={"alternative"+formVersion} name="alternative" title="Alternative date (optional, MYT)" optional/>
  <label className="field">Getting here<select value={pickup?'pickup':'self'} onChange={e=>setPickup(e.target.value==='pickup')}><option value="self">Arriving on my own</option><option value="pickup">Request JB CIQ pickup</option></select></label>
  {pickup&&<label className="field">Pickup passengers, including you and any companions<select name="passengers">{[1,2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
@@ -76,8 +76,8 @@ export function RequestVisit({data,memberKey,disabled,refresh}){
  <button className="btn btn-primary">{busy?'Saving…':'Submit & open WhatsApp'}</button></fieldset>
  {error&&<p role="alert">{error}</p>}</form></section></>
 }
-export function VisitInbox({profiles,onConfirmed}){
- const [rows,setRows]=useState([]),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+export function VisitInbox({profiles,onConfirmed,expanded=false}){
+ const [rows,setRows]=useState(null),[error,setError]=useState(''),[selected,setSelected]=useState(null),[notice,setNotice]=useState('')
  const readVersion=useRef(0)
  const load=useCallback(async()=>{
   const version=++readVersion.current
@@ -99,15 +99,59 @@ export function VisitInbox({profiles,onConfirmed}){
    document.removeEventListener('visibilitychange',poll)
   }
  },[load])
- async function confirm(e,r){
-  e.preventDefault();const v=Object.fromEntries(new FormData(e.currentTarget));setBusy(true);setError('')
-  try{await rpc('confirm_visit_request',{p_id:r.id,p_start:malaysiaTime(v.starts),p_minutes:Number(v.minutes),p_staff:v.staff});await load();await onConfirmed(new Date(malaysiaTime(v.starts)),v.staff)}catch(err){setError(err.message)}finally{setBusy(false)}
+ const list=<>
+  {rows===null && !error && <p role="status">Loading requests…</p>}
+  {rows?.length===0 && <p>No visits waiting for confirmation.</p>}
+  {rows?.map(r=><article className="visit-inbox-row" key={r.id}>
+   <div className="visit-inbox-summary"><div><strong>{r.name} · {r.service}</strong><p>{display(r.preferred)} MYT · {ride(r.passengers)}</p></div>
+    <button className="btn btn-ghost" aria-expanded={selected===r.id} onClick={()=>setSelected(selected===r.id?null:r.id)}>{selected===r.id?'Close':'Review'}</button></div>
+   {selected===r.id && <VisitConfirmation request={r} profiles={profiles} onBooked={async(date,staff)=>{
+    setNotice('Visit confirmed and added to Calendar.');setSelected(null);await load();await onConfirmed(date,staff)
+   }}/>}
+  </article>)}
+  {error&&<p role="alert">{error} <button className="btn btn-ghost" onClick={load}>Retry</button></p>}
+ </>
+ const title='Pending visit requests'+(rows===null?'':' ('+rows.length+')')
+ return <section className="panel visit-inbox">{expanded?<><h2>{title}</h2>{list}</>:<details><summary>{title}</summary>{list}</details>}
+  {notice&&<p role="status">{notice}</p>}</section>
+}
+
+function VisitConfirmation({request:r,profiles,onBooked}){
+ const [starts,setStarts]=useState(localInput(r.preferred)),[minutes,setMinutes]=useState(120)
+ const [check,setCheck]=useState(null),[revision,retry]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+ const lock=useRef(false)
+ const start=malaysiaTime(starts)
+ const end=start && Number.isFinite(Date.parse(start))?new Date(Date.parse(start)+minutes*60000).toISOString():null
+ const slot=start+'|'+end
+ useEffect(()=>{
+  if(!end)return
+  let active=true
+  supabase.from('appointments').select('id').in('status',['tentative','confirmed','in_progress'])
+   .lt('blocked_start',end).gt('blocked_end',start).limit(1)
+   .then(({data,error})=>{if(active)setCheck({slot,state:error?'error':data.length?'overlap':'free'})})
+  return ()=>{active=false}
+ },[start,end,slot,revision])
+ const state=check?.slot===slot?check.state:'checking'
+ async function confirm(e){
+  e.preventDefault()
+  if(lock.current||state!=='free')return
+  const staff=new FormData(e.currentTarget).get('staff')
+  lock.current=true;setBusy(true);setError('')
+  try{
+   await rpc('confirm_visit_request',{p_id:r.id,p_start:start,p_minutes:minutes,p_staff:staff})
+  }catch(err){setError(err.message);setCheck(null);retry(x=>x+1);return}
+  finally{lock.current=false;setBusy(false)}
+  await onBooked(new Date(start),staff)
  }
- return <section className="panel"><details><summary>Member visit requests ({rows.length})</summary>
- {!rows.length&&<p>No pending requests.</p>}{rows.map(r=><form className="form-grid" key={r.id} onSubmit={e=>confirm(e,r)}>
- <div><strong>{r.name} · {r.service}</strong><p>{r.phone && r.phone+' · '}{ride(r.passengers)}</p><p>Preferred {display(r.preferred)} MYT{r.alternative?' · Alternative '+display(r.alternative)+' MYT':''}</p>{r.note&&<p>{r.note}</p>}</div>
- <label className="field">Agreed time (MYT)<input required name="starts" type="datetime-local" defaultValue={localInput(r.preferred)}/></label>
- <label className="field">Duration<select name="minutes" defaultValue="120">{[60,90,120].map(n=><option value={n} key={n}>{n} minutes</option>)}</select></label>
- <label className="field">Staff<select required name="staff" defaultValue=""><option value="">Choose staff</option>{profiles.filter(p=>p.active!==false).map(p=><option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
- <button className="btn btn-primary" disabled={busy}>Confirm & add to Calendar</button></form>)}</details>{error&&<p role="alert">{error}</p>}</section>
+ return <form className="form-grid visit-confirmation" onSubmit={confirm}>
+  {r.phone&&<p>{r.phone}</p>}{r.note&&<p className="member-care-note">{r.note}</p>}
+  {r.alternative&&<button className="btn btn-ghost" type="button" onClick={()=>setStarts(localInput(r.alternative))}>Use alternative · {display(r.alternative)} MYT</button>}
+  <label className="field">Agreed time (MYT)<input required type="datetime-local" value={starts} onChange={e=>setStarts(e.target.value)}/></label>
+  <label className="field">Duration<select value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>{[60,90,120].map(n=><option value={n} key={n}>{n} minutes</option>)}</select></label>
+  <label className="field">Staff<select required name="staff" defaultValue=""><option value="">Choose staff</option>{profiles.filter(p=>p.active!==false).map(p=><option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
+  {end&&<div className="span-2" role="status">Ends {display(end)} MYT · {state==='overlap'?'Studio already booked. Choose another time.':state==='free'?'Studio available':state==='error'?'Calendar check unavailable':'Checking Calendar…'}
+   {['error','overlap'].includes(state)&&<button className="text-btn" type="button" onClick={()=>{setCheck(null);retry(x=>x+1)}}>Check again</button>}</div>}
+  {error&&<p className="span-2" role="alert">{error}</p>}
+  <button className="btn btn-primary" disabled={busy||!end||Date.parse(start)<=Date.now()||state!=='free'}>{busy?'Confirming…':'Confirm & add to Calendar'}</button>
+ </form>
 }

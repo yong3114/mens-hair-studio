@@ -167,3 +167,20 @@ input:focus,select:focus,textarea:focus{border-color:var(--studio-action);box-sh
   align-items: center;
   gap: 9px;
 }
+
+.visit-inbox, .visit-inbox-row, .member-care, .source-report { min-width: 0; }
+.visit-inbox-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.visit-inbox h2, .visit-inbox summary { margin-bottom: 8px; }
+.visit-inbox-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.visit-inbox-summary p, .source-report p, .member-care p { color: var(--muted); }
+.visit-inbox-summary div, .visit-confirmation p { overflow-wrap: anywhere; }
+.visit-confirmation, .member-care > *, .source-report[open] > * + * { margin-top: 12px; }
+.member-care > h2 { margin-top: 0; }
+.member-care-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.source-report summary, .visit-inbox summary { cursor:pointer; font-weight:650; }
+.source-report input { max-width: 15rem; }
+.studio-dashboard > .source-report { order: 5; }
+@media(max-width:640px) {
+  .visit-confirmation { grid-template-columns: minmax(0,1fr); }
+  .visit-confirmation input { min-width:0; }
+}

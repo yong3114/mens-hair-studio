@@ -76,8 +76,11 @@ export function RequestVisit({data,memberKey,disabled,refresh,preferredDate}){
  <button className="btn btn-primary">{busy?'Saving…':'Submit & open WhatsApp'}</button></fieldset>
  {error&&<p role="alert">{error}</p>}</form></section></>
 }
+const previewRequestCount=2
+
 export function VisitInbox({profiles,onConfirmed,expanded=false}){
  const [rows,setRows]=useState(null),[error,setError]=useState(''),[selected,setSelected]=useState(null),[notice,setNotice]=useState('')
+ const [allRequests,setAllRequests]=useState(false)
  const readVersion=useRef(0)
  const load=useCallback(async()=>{
   const version=++readVersion.current
@@ -99,16 +102,26 @@ export function VisitInbox({profiles,onConfirmed,expanded=false}){
    document.removeEventListener('visibilitychange',poll)
   }
  },[load])
+ const extraCount=Math.max(0,(rows?.length||0)-previewRequestCount)
+ const reviewingExtra=selected!=null&&rows?.slice(previewRequestCount).some(row=>row.id===selected)
+ const listExpanded=allRequests||Boolean(reviewingExtra)
+ function toggleAllRequests(){
+  if(reviewingExtra)setSelected(null)
+  setAllRequests(!listExpanded)
+ }
  const list=<>
   {rows===null && !error && <p role="status">Loading requests…</p>}
   {rows?.length===0 && <p>No visits waiting for confirmation.</p>}
-  {rows?.map(r=><article className="visit-inbox-row" key={r.id}>
+  {rows?.map((r,index)=><article className={expanded&&index>=previewRequestCount&&!listExpanded?'visit-inbox-row extra-request':'visit-inbox-row'} key={r.id}>
    <div className="visit-inbox-summary"><div><strong>{r.name} · {r.service}</strong><p><time dateTime={r.preferred}>{display(r.preferred)} MYT</time><span>{ride(r.passengers)}</span></p></div>
     <button className="btn btn-ghost" aria-expanded={selected===r.id} onClick={()=>setSelected(selected===r.id?null:r.id)}>{selected===r.id?'Close':'Review'}</button></div>
    {selected===r.id && <VisitConfirmation request={r} profiles={profiles} onBooked={async(date,staff)=>{
     setNotice('Visit confirmed and added to Calendar.');setSelected(null);await load();await onConfirmed(date,staff)
    }}/>}
   </article>)}
+  {expanded&&extraCount>0&&<button type="button" className="request-list-toggle text-btn" aria-expanded={listExpanded} onClick={toggleAllRequests}>
+   {listExpanded?'Show fewer requests':'Show '+extraCount+' more '+(extraCount===1?'request':'requests')}
+  </button>}
   {error&&<p role="alert">{error} <button className="btn btn-ghost" onClick={load}>Retry</button></p>}
  </>
  const title='Pending visit requests'+(rows===null?'':' ('+rows.length+')')

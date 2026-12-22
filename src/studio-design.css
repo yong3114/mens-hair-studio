@@ -66,10 +66,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--studio-action);box-sh
  .studio-overview{padding:8px 0 18px;margin:0;flex-wrap:wrap;gap:12px}
  .studio-overview h1{font-size:29px}
  .overview-date{font-size:12px}
- .studio-dashboard .studio-desk{display:contents}
- .studio-dashboard .studio-desk>.panel:first-child{order:1}
+ .studio-dashboard .studio-desk,.studio-dashboard .desk-column{display:contents}
+ .studio-dashboard .desk-schedule{order:1}
  .studio-dashboard>.stats-grid{order:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
- .studio-dashboard .studio-desk>.panel:nth-child(2){order:3}
+ .studio-dashboard .desk-shortcuts{order:3}
  .studio-dashboard .attention-panel{order:4}
  .studio-dashboard .stat-card{padding:11px 13px;min-height:78px}
  .studio-dashboard .stat-card small{line-height:1.25}
@@ -225,7 +225,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--studio-action);box-sh
   .member-layout .home-balances .points-card strong { margin-left: auto; }
 }
 @media(min-width:821px) and (max-width:1100px) {
-  .studio-dashboard .studio-desk { grid-template-columns: minmax(0,1fr); }
   .media-toolbar { grid-template-columns: auto minmax(0,1fr); }
   .media-toolbar > select { grid-column: 1 / -1; }
 }
@@ -237,3 +236,90 @@ input:focus,select:focus,textarea:focus{border-color:var(--studio-action);box-sh
 .calendar-followups ul { list-style: none; padding: 0 14px 8px; margin: 0; max-height: 15rem; overflow-y: auto; }
 .calendar-followups li { display: flex; align-items: baseline; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .calendar-followups time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.request-list-toggle { display: none; }
+
+@media (min-width:821px) {
+  .page.studio-dashboard {
+    display: grid;
+    gap: 20px;
+    max-width: 1500px;
+    padding: clamp(24px,2.5vw,44px);
+  }
+  .studio-dashboard .studio-overview { margin: 0; padding: 0; border: 0; }
+  .studio-dashboard .studio-overview h1 { font-size: clamp(32px,2.8vw,44px); }
+  .studio-dashboard .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(6,minmax(min-content,1fr));
+    margin: 0;
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--line);
+  }
+  .studio-dashboard .stats-grid .stat-card {
+    min-height: 100px;
+    gap: 6px;
+    padding: 14px clamp(10px,1vw,18px);
+    border: 0;
+    border-radius: 0;
+    background: var(--card);
+    color: var(--ink);
+    justify-content: start;
+  }
+  .studio-dashboard .stats-grid .stat-card::after { display: none; }
+  .studio-dashboard .stat-card > span { font-size: 12px; line-height: 1.25; letter-spacing: 0; text-transform: none; }
+  .studio-dashboard .stats-grid strong { font-size: clamp(20px,1.65vw,29px); line-height: 1.1; white-space: nowrap; }
+  html[data-studio-theme] .studio-dashboard .stats-grid .stat-card.stat-warn { background: var(--card); color: var(--ink); }
+  .studio-dashboard .stat-card small { line-height: 1.35; }
+  .studio-dashboard .stat-warn > span::before {
+    content: ''; display: inline-block; width: 6px; height: 6px;
+    border-radius: 50%; margin: 0 5px 1px 0; background: var(--amber);
+  }
+  .studio-dashboard .studio-desk { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); align-items: start; gap: 20px; }
+  .studio-dashboard .desk-column { display: grid; align-content: start; gap: 20px; min-width: 0; }
+  .studio-dashboard .panel { margin: 0; padding: clamp(16px,1.5vw,24px); min-width: 0; }
+  .studio-dashboard .studio-desk h2 { margin: 0; font-family: inherit; font-weight: 650; font-size: 20px; line-height: 1.25; letter-spacing: -.03em; }
+  .studio-dashboard .section-head { margin-bottom: 12px; }
+  .studio-dashboard .schedule-row {
+    display: grid; grid-template-columns: auto minmax(0,1fr) auto auto;
+    margin: 0; padding: 12px 0; column-gap: 12px;
+    border-color: var(--line); border-radius: 0;
+  }
+  .studio-dashboard .schedule-row .grow, .studio-dashboard .visit-inbox-summary > div { min-width: 0; overflow-wrap: anywhere; }
+  .studio-dashboard .time-block { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .studio-dashboard .schedule-row .badge { justify-self: start; margin: 0; }
+  .studio-dashboard .desk-schedule .empty { padding-block: 20px; }
+  .studio-dashboard .visit-inbox h2 { margin-bottom: 12px; }
+  .studio-dashboard .visit-inbox-row { padding: 12px 0; }
+  .studio-dashboard .visit-inbox-row:last-of-type { padding-bottom: 0; }
+  .studio-dashboard .extra-request { display: none; }
+  .studio-dashboard .request-list-toggle { display: inline-flex; margin-top: 6px; padding: 6px 0; color: var(--studio-action); }
+  .studio-dashboard .visit-confirmation { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .studio-dashboard .visit-confirmation :is(input,select) { min-width: 0; max-width: 100%; }
+  .studio-dashboard .visit-confirmation label:has(input[type=datetime-local]) { grid-column: 1 / -1; }
+  .studio-dashboard .attention-grid { display: grid; grid-template-columns: 1fr; gap: 0; }
+  .studio-dashboard .attention-grid > :is(button,div) {
+    display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 2px;
+    min-height: 48px; background: transparent; color: var(--ink); border: 0; border-radius: 0; box-shadow: none;
+  }
+  .studio-dashboard .attention-grid > * + * { border-top: 1px solid var(--line); }
+  .studio-dashboard .attention-grid svg { flex: none; width: 18px; margin: 0; }
+  .studio-dashboard .attention-grid span { margin: 0; }
+  .studio-dashboard .attention-grid small { display: block; margin-top: 3px; color: var(--muted); }
+  .studio-dashboard .attention-grid button:hover { background: var(--card-soft); transform: none; }
+  .studio-dashboard .source-report { padding-block: 14px; }
+}
+@media (min-width:821px) and (max-width:1230px) {
+  .studio-dashboard .stats-grid { grid-template-columns: repeat(3,minmax(min-content,1fr)); }
+  .studio-dashboard .stats-grid .stat-card { min-height: 84px; padding-block: 11px; }
+}
+@media (min-width:821px) and (max-width:1099px) {
+  .studio-dashboard .studio-desk { grid-template-columns: minmax(0,1fr); }
+  .studio-dashboard .desk-column { display: contents; }
+  .studio-dashboard .desk-schedule { order: 0; }
+  .studio-dashboard .visit-inbox { order: 1; }
+  .studio-dashboard .desk-shortcuts { order: 2; }
+  .studio-dashboard .attention-panel { order: 3; }
+}

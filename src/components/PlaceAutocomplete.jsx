@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ExternalLink, LoaderCircle, MapPin, Search } from 'lucide-react'
 import { googleMapsApiKey } from '../lib/supabase'
@@ -32,6 +32,7 @@ function predictionText(prediction) {
 }
 
 export default function PlaceAutocomplete({ value, onChange, label='Search address', compact=false }) {
+  const listId = useId()
   const inputRef = useRef(null)
   const placesRef = useRef(null)
   const tokenRef = useRef(null)
@@ -86,15 +87,25 @@ export default function PlaceAutocomplete({ value, onChange, label='Search addre
     const el = inputRef.current
     if (!el) return
     const r = el.getBoundingClientRect()
-    setBox({ left:r.left, top:r.bottom + 6, width:r.width })
+    const viewport=window.visualViewport
+    const top=viewport?.offsetTop||0
+    const bottom=top+(viewport?.height||window.innerHeight)
+    const below=bottom-r.bottom-12, above=r.top-top-12
+    const flip=below<220&&above>below
+    setBox({left:r.left, top:flip?r.top-6:r.bottom+6, width:r.width,
+      maxHeight:Math.max(0,Math.min(320,flip?above:below)), transform:flip?'translateY(-100%)':undefined})
   }
 
   useEffect(() => {
     if (!open) return
     updateBox()
+    window.visualViewport?.addEventListener('resize', updateBox)
+    window.visualViewport?.addEventListener('scroll', updateBox)
     window.addEventListener('resize', updateBox)
     window.addEventListener('scroll', updateBox, true)
     return () => {
+      window.visualViewport?.removeEventListener('resize', updateBox)
+      window.visualViewport?.removeEventListener('scroll', updateBox)
       window.removeEventListener('resize', updateBox)
       window.removeEventListener('scroll', updateBox, true)
     }
@@ -192,15 +203,20 @@ export default function PlaceAutocomplete({ value, onChange, label='Search addre
       event.preventDefault()
       selectSuggestion(suggestions[activeIndex])
     } else if (event.key === 'Escape') {
+      event.preventDefault()
       setOpen(false)
     }
   }
+
+  useEffect(()=>{
+    if(open&&activeIndex>=0)document.getElementById(listId+'-'+activeIndex)?.scrollIntoView({block:'nearest'})
+  },[open,activeIndex,listId])
 
   const data = value || {}
   const dropdown = useMemo(() => {
     if (!open || !box || !suggestions.length) return null
     return createPortal(
-      <div className="place-suggestions" style={{left:box.left, top:box.top, width:box.width}} role="listbox">
+      <div id={listId} className="place-suggestions" style={box} role="listbox" aria-label="Address suggestions">
         {suggestions.map((prediction, index) => (
           <button
             type="button"
@@ -208,7 +224,7 @@ export default function PlaceAutocomplete({ value, onChange, label='Search addre
             className={index === activeIndex ? 'active' : ''}
             onMouseDown={e => e.preventDefault()}
             onClick={() => selectSuggestion(prediction)}
-            role="option"
+            role="option" tabIndex={-1} id={listId+'-'+index}
             aria-selected={index === activeIndex}
           >
             <span className="place-result-icon"><MapPin size={17}/></span>
@@ -222,14 +238,16 @@ export default function PlaceAutocomplete({ value, onChange, label='Search addre
       </div>,
       document.body
     )
-  }, [open, box, suggestions, activeIndex])
+  }, [open, box, suggestions, activeIndex, listId])
 
   return <div className={compact ? 'place-block compact' : 'place-block'}>
     <div className="field-label">{label}</div>
     <div className={`place-search ${status === 'error' ? 'has-error' : ''}`}>
       <Search size={19}/>
       <input
-        ref={inputRef}
+        ref={inputRef} role="combobox" aria-label={label} aria-autocomplete="list"
+        aria-expanded={Boolean(dropdown)} aria-controls={dropdown?listId:undefined}
+        aria-activedescendant={dropdown&&activeIndex>=0?listId+'-'+activeIndex:undefined}
         value={query}
         onChange={e => {
           setQuery(e.target.value)

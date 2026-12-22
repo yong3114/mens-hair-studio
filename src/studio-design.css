@@ -184,3 +184,56 @@ input:focus,select:focus,textarea:focus{border-color:var(--studio-action);box-sh
   .visit-confirmation { grid-template-columns: minmax(0,1fr); }
   .visit-confirmation input { min-width:0; }
 }
+
+.sidebar nav { min-height: 0; overflow-y: auto; }
+.notification-popover { display: flex; flex-direction: column; max-height: calc(100dvh - 36px); }
+.notification-head > div { margin-right: auto; }
+.notification-head .text-btn { color: var(--studio-action); }
+.place-suggestions { overflow-y: auto; overscroll-behavior: contain; }
+.notification-head, .notification-foot { flex: none; }
+.notification-list { min-height: 0; overscroll-behavior: contain; overflow-wrap: anywhere; }
+.notification-foot { justify-content: flex-end; }
+@media(max-width:820px) {
+  .notification-popover { max-height: calc(100dvh - 72px - env(safe-area-inset-bottom)); }
+  .mobile-more { max-height: calc(100dvh - 8px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; }
+  .modal::before, .drawer::before { display: none; }
+  .sheet-handle { background: var(--card); }
+  .sheet-handle span { background: var(--line-strong); }
+}
+.visit-inbox-summary p { margin: 3px 0 0; line-height: 1.5; }
+.visit-inbox-summary p span, .member-visit-row time { display: block; }
+.visit-inbox-summary button { flex: none; }
+.visit-confirmation > .member-care-note, .visit-confirmation > button { grid-column: 1 / -1; }
+.visit-confirmation > button { justify-self: start; white-space: normal; }
+.slot-status { display: grid; gap: 3px; padding: 10px 12px; border-radius: 10px; background: var(--card-soft); }
+.slot-status span, .member-visit-row time { color: var(--muted); font-size: .85rem; }
+.slot-status button { justify-self: start; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.slot-free { background: var(--green-soft); color: var(--green); }
+.slot-overlap, .slot-past, .slot-error { background: var(--amber-soft); }
+.slot-status span { color: inherit; }
+.visit-time-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.member-layout .home-balances { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.member-visit-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.member-visit-row time { margin-top: 4px; }
+.member-visit-row, .member-layout .portal-hero h1 { overflow-wrap: anywhere; }
+.member-layout .portal-bottom-nav { bottom: max(12px,env(safe-area-inset-bottom)); }
+@media(max-width:640px) {
+  .member-layout .portal-summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .member-layout .home-balances .points-card { grid-column: 1 / -1; }
+  .member-layout .home-balances .points-card button { display: flex; align-items: center; gap: 8px; padding: 12px; }
+  .member-layout .home-balances .points-card :is(svg,strong) { position: static; margin: 0; }
+  .member-layout .home-balances .points-card strong { margin-left: auto; }
+}
+@media(min-width:821px) and (max-width:1100px) {
+  .studio-dashboard .studio-desk { grid-template-columns: minmax(0,1fr); }
+  .media-toolbar { grid-template-columns: auto minmax(0,1fr); }
+  .media-toolbar > select { grid-column: 1 / -1; }
+}
+
+.member-care + .home-balances { margin-top: 12px; }
+.calendar-followups { padding: 0; }
+.calendar-followups summary { padding: 12px 14px; cursor: pointer; font-weight: 650; }
+.calendar-followups summary span { margin-left: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.calendar-followups ul { list-style: none; padding: 0 14px 8px; margin: 0; max-height: 15rem; overflow-y: auto; }
+.calendar-followups li { display: flex; align-items: baseline; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.calendar-followups time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }

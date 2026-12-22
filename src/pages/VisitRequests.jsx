@@ -5,7 +5,7 @@ const services=['Maintenance','Studio Consultation','New System Installation']
 const localInput=date=>new Date(new Date(date).getTime()+8*3600000).toISOString().slice(0,16)
 const malaysiaTime=value=>value ? value+':00+08:00' : null
 const display=date=>new Date(date).toLocaleString('en-MY',{timeZone:'Asia/Kuala_Lumpur',dateStyle:'medium',timeStyle:'short'})
-const ride=n=>n ? 'JB CIQ pickup · '+n+' passenger(s), including member' : 'Arriving independently'
+const ride=n=>n ? 'JB CIQ pickup · '+n+(n===1?' passenger':' passengers') : 'Arriving independently'
 
 export function whatsappLink(contact,name,r){
  const lines=['Maybi Men’s Hair System · Visit request #'+r.id,'Name: '+name,'Service: '+r.service,'Preferred: '+display(r.preferred)+' MYT']
@@ -25,9 +25,9 @@ function VisitTime({name,title,optional=false,initialDate=''}){
  const [date,setDate]=useState(initialDate)
  return <div className="field">
  <label>{title}<input aria-label={title} name={name+'Date'} type="date" min={localInput(Date.now()).slice(0,10)} required={!optional} value={date} onChange={e=>setDate(e.target.value)}/></label>
- {(!optional||date)&&<div style={{display:'flex',gap:8}}>
- <label>Hour<select required name={name+'Hour'} defaultValue=""><option value="">Hour</option>{hours.map(h=><option key={h}>{h}</option>)}</select></label>
- <label>Minute<select name={name+'Minute'}>{['00','15','30','45'].map(m=><option key={m}>{m}</option>)}</select></label>
+ {(!optional||date)&&<div className="visit-time-pair">
+ <label>Hour<select aria-label={name+' hour'} required name={name+'Hour'} defaultValue=""><option value="">Hour</option>{hours.map(h=><option key={h}>{h}</option>)}</select></label>
+ <label>Minute<select aria-label={name+' minute'} name={name+'Minute'}>{['00','15','30','45'].map(m=><option key={m}>{m}</option>)}</select></label>
  </div>}</div>
 }
 function requestedTime(values,name){
@@ -103,7 +103,7 @@ export function VisitInbox({profiles,onConfirmed,expanded=false}){
   {rows===null && !error && <p role="status">Loading requests…</p>}
   {rows?.length===0 && <p>No visits waiting for confirmation.</p>}
   {rows?.map(r=><article className="visit-inbox-row" key={r.id}>
-   <div className="visit-inbox-summary"><div><strong>{r.name} · {r.service}</strong><p>{display(r.preferred)} MYT · {ride(r.passengers)}</p></div>
+   <div className="visit-inbox-summary"><div><strong>{r.name} · {r.service}</strong><p><time dateTime={r.preferred}>{display(r.preferred)} MYT</time><span>{ride(r.passengers)}</span></p></div>
     <button className="btn btn-ghost" aria-expanded={selected===r.id} onClick={()=>setSelected(selected===r.id?null:r.id)}>{selected===r.id?'Close':'Review'}</button></div>
    {selected===r.id && <VisitConfirmation request={r} profiles={profiles} onBooked={async(date,staff)=>{
     setNotice('Visit confirmed and added to Calendar.');setSelected(null);await load();await onConfirmed(date,staff)
@@ -122,19 +122,21 @@ function VisitConfirmation({request:r,profiles,onBooked}){
  const lock=useRef(false)
  const start=malaysiaTime(starts)
  const end=start && Number.isFinite(Date.parse(start))?new Date(Date.parse(start)+minutes*60000).toISOString():null
+ const past=!!end&&Date.parse(start)<=Date.now()
  const slot=start+'|'+end
  useEffect(()=>{
-  if(!end)return
+  if(!end||past)return
   let active=true
   supabase.from('appointments').select('id').in('status',['tentative','confirmed','in_progress'])
    .lt('blocked_start',end).gt('blocked_end',start).limit(1)
    .then(({data,error})=>{if(active)setCheck({slot,state:error?'error':data.length?'overlap':'free'})})
   return ()=>{active=false}
- },[start,end,slot,revision])
- const state=check?.slot===slot?check.state:'checking'
+ },[start,end,slot,revision,past])
+ const state=past?'past':check?.slot===slot?check.state:'checking'
+ const statusText={past:'Choose a future start time.',overlap:'Studio already booked. Choose another time.',free:'Studio available',error:'Calendar check unavailable',checking:'Checking Calendar…'}
  async function confirm(e){
   e.preventDefault()
-  if(lock.current||state!=='free')return
+  if(lock.current||state!=='free'||Date.parse(start)<=Date.now())return
   const staff=new FormData(e.currentTarget).get('staff')
   lock.current=true;setBusy(true);setError('')
   try{
@@ -149,9 +151,9 @@ function VisitConfirmation({request:r,profiles,onBooked}){
   <label className="field">Agreed time (MYT)<input required type="datetime-local" value={starts} onChange={e=>setStarts(e.target.value)}/></label>
   <label className="field">Duration<select value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>{[60,90,120].map(n=><option value={n} key={n}>{n} minutes</option>)}</select></label>
   <label className="field">Staff<select required name="staff" defaultValue=""><option value="">Choose staff</option>{profiles.filter(p=>p.active!==false).map(p=><option key={p.id} value={p.id}>{p.full_name}</option>)}</select></label>
-  {end&&<div className="span-2" role="status">Ends {display(end)} MYT · {state==='overlap'?'Studio already booked. Choose another time.':state==='free'?'Studio available':state==='error'?'Calendar check unavailable':'Checking Calendar…'}
+  {end&&<div className={"span-2 slot-status slot-"+state} role="status"><strong>{statusText[state]}</strong><span>Ends {display(end)} MYT</span>
    {['error','overlap'].includes(state)&&<button className="text-btn" type="button" onClick={()=>{setCheck(null);retry(x=>x+1)}}>Check again</button>}</div>}
   {error&&<p className="span-2" role="alert">{error}</p>}
-  <button className="btn btn-primary" disabled={busy||!end||Date.parse(start)<=Date.now()||state!=='free'}>{busy?'Confirming…':'Confirm & add to Calendar'}</button>
+  <button className="btn btn-primary" disabled={busy||!end||state!=='free'}>{busy?'Confirming…':'Confirm & add to Calendar'}</button>
  </form>
 }

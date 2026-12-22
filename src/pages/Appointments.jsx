@@ -54,7 +54,7 @@ function BookingDuration({value,onChange,start,date}){
 import InstallationDeal from '../components/InstallationDeal'
 
 export default function Appointments({isAdmin,prefill,onStartService,onStartConsultation}){
- const[view,setView]=useState(()=>window.innerWidth<820?'day':'month'),[cursor,setCursor]=useState(()=>studioDateCursor()),[rows,setRows]=useState([]),[customers,setCustomers]=useState([]),[leads,setLeads]=useState([]),[profiles,setProfiles]=useState([])
+ const[view,setView]=useState(()=>window.matchMedia('(max-width:820px)').matches?'day':'month'),[cursor,setCursor]=useState(()=>studioDateCursor()),[rows,setRows]=useState([]),[customers,setCustomers]=useState([]),[leads,setLeads]=useState([]),[profiles,setProfiles]=useState([])
  const[open,setOpen]=useState(false),[form,setForm]=useState(appointmentBlank()),[editing,setEditing]=useState(null),[selectedMap,setSelectedMap]=useState(null),[error,setError]=useState(''),[assignee,setAssignee]=useState('all'),[notice,setNotice]=useState(''),[statusBusy,setStatusBusy]=useState(false)
  const [phone,setPhone]=useState(()=>window.matchMedia('(max-width:820px)').matches)
  useEffect(()=>{
@@ -167,7 +167,12 @@ export default function Appointments({isAdmin,prefill,onStartService,onStartCons
   }}/>
   {notice&&<div className="toast-inline">{notice}</div>}
   <div className="calendar-commandbar"><Tabs value={view} onChange={setView} items={[{value:'month',label:'Month'},{value:'week',label:'Week'},{value:'day',label:'Day'},{value:'agenda',label:'Agenda'},{value:'map',label:'Map'}]}/><div className="calendar-nav"><button className="icon-btn" aria-label="Previous period" onClick={()=>nav(-1)}><ChevronLeft size={19}/></button><button className="btn btn-ghost btn-sm" onClick={()=>setCursor(studioDateCursor())}>Today</button><strong>{label}</strong><button className="icon-btn" aria-label="Next period" onClick={()=>nav(1)}><ChevronRight size={19}/></button></div><div className="calendar-filters"><input aria-label="Jump to date" className="date-jump" type="date" value={localDateKey(cursor)} onChange={e=>e.target.value&&setCursor(new Date(`${e.target.value}T12:00:00`))}/><select aria-label="Team filter" value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="all">All team</option>{profiles.map(p=><option key={p.id} value={p.id}>{p.full_name}</option>)}</select></div></div>
-  {view!=='map' && reminders.length>0 && <section className="panel" aria-label="Lead follow-ups" style={{padding:'1rem'}}><h3>Lead follow-ups</h3><ul>{reminders.map(lead=><li key={lead.id}><time dateTime={lead.follow_up_date}>{lead.follow_up_date}</time> · {leadLabel(lead)}</li>)}</ul></section>}
+  {view!=='map' && reminders.length>0 && <details className="panel calendar-followups" key={firstDay+'-'+lastDay}>
+   <summary>Lead follow-ups <span>{reminders.length}</span></summary>
+   <ul>{reminders.map(lead=><li key={lead.id}><time dateTime={lead.follow_up_date}>
+    {new Date(lead.follow_up_date+'T12:00:00+08:00').toLocaleDateString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',year:'numeric'})}
+   </time><span>{leadLabel(lead)}</span></li>)}</ul>
+  </details>}
   {view==='month'&&<MonthView cursor={cursor} rowsByDay={byDay} onNew={openNew} onEdit={edit} onMove={move} phone={phone}/>}
   {phone&&view==='day'&&<div className="phone-week">
    {weekDays(cursor).map(date=><button key={localDateKey(date)} aria-label={date.toDateString()} aria-pressed={localDateKey(date)===localDateKey(cursor)} onClick={()=>setCursor(date)}>

@@ -1,3 +1,4 @@
+import {compactViewport} from '../lib/viewport'
 import {BrandLogo} from './BrandLogo'
 import './Navigation.css'
 import {useDialogEffects} from './UI'
@@ -21,7 +22,7 @@ function NotificationBell({rows,refresh,profile,onOpenCalendar}){
    const escape=e=>{
      if(e.key==='Escape'){setOpen(false);toggle.current?.focus()}
    }
-   const breakpoint=matchMedia('(max-width:820px)')
+   const breakpoint=matchMedia(compactViewport)
    const close=()=>setOpen(false)
    document.addEventListener('pointerdown',outside)
    document.addEventListener('focusin',outside)
@@ -81,7 +82,7 @@ export default function Layout({page,setPage,profile,onLogout,children}){
  },[refresh])
  useEffect(()=>{
    if(!more)return
-   const breakpoint=matchMedia('(max-width:820px)')
+   const breakpoint=matchMedia(compactViewport)
    const resize=e=>{if(!e.matches)setMore(false)}
    breakpoint.addEventListener('change',resize)
    return ()=>breakpoint.removeEventListener('change',resize)

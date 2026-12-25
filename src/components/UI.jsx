@@ -1,3 +1,4 @@
+import {compactViewport} from '../lib/viewport'
 import React,{useEffect,useRef} from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
@@ -23,6 +24,19 @@ export function useDialogEffects(open,onClose,surfaceRef){
       previousOverflow=[body.style.overflow,html.style.overflow]
       body.style.overflow=html.style.overflow='hidden'
     }
+    // The keyboard can shrink the visible area without resizing the layout viewport.
+    const viewport=window.visualViewport
+    const backdrop=surface.parentElement
+    const compact=window.matchMedia(compactViewport)
+    function fitVisibleViewport(){
+      const inset=viewport&&Math.abs(viewport.scale-1)<0.01&&compact.matches&&window.innerHeight-viewport.height>1
+      backdrop.style.height=inset?viewport.height+'px':''
+      backdrop.style.top=inset?viewport.offsetTop+'px':''
+    }
+    fitVisibleViewport()
+    window.addEventListener('resize',fitVisibleViewport)
+    viewport?.addEventListener('resize',fitVisibleViewport)
+    viewport?.addEventListener('scroll',fitVisibleViewport)
     dialogStack.push(surface)
     const isTop=()=>dialogStack.at(-1)===surface
     const first=()=>tabStops(surface)[0]||surface
@@ -47,6 +61,9 @@ export function useDialogEffects(open,onClose,surfaceRef){
     document.addEventListener('keydown',onKey)
     document.addEventListener('focusin',onFocus)
     return()=>{
+      window.removeEventListener('resize',fitVisibleViewport)
+      viewport?.removeEventListener('resize',fitVisibleViewport)
+      viewport?.removeEventListener('scroll',fitVisibleViewport)
       const restore=isTop()
       document.removeEventListener('keydown',onKey)
       document.removeEventListener('focusin',onFocus)
@@ -71,7 +88,7 @@ function useSwipeDismiss(open,onClose){
   }
   useEffect(()=>{if(open)reset()},[open])
   const onTouchStart=e=>{
-    if(window.innerWidth>820||e.touches.length!==1)return
+    if(!window.matchMedia(compactViewport).matches||e.touches.length!==1)return
     if(!e.target.closest('.sheet-handle,.drawer-head,.modal-head')||e.target.closest('button,a,[data-no-drag]'))return
     const y=e.touches[0].clientY
     dragRef.current={active:true,startY:y,lastY:y,startT:Date.now()}

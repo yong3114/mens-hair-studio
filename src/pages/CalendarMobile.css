@@ -1,4 +1,4 @@
-@media (max-width:820px){
+@media (max-width:820px), (pointer:coarse) and (max-width:960px) and (max-height:540px){
  .calendar-page .page-head p{display:none}
  .calendar-page .calendar-commandbar{position:static;margin:0 0 12px;padding:8px;display:grid;gap:8px;border-radius:14px;background:white}
  .calendar-page .calendar-commandbar .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -24,7 +24,7 @@
 .booking-schedule-pair{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .booking-schedule-pair .field,.booking-schedule-pair input{min-width:0;max-width:100%}
 .booking-status-edit{display:contents}
-@media(max-width:820px){
+@media (max-width:820px), (pointer:coarse) and (max-width:960px) and (max-height:540px){
  .drawer .booking-form .booking-actions{display:grid;grid-template-columns:1fr 1fr}
  .drawer .booking-form .booking-actions .btn-service,.drawer .booking-form .booking-actions .btn-danger-ghost{grid-column:1/-1}
  .drawer .booking-form .booking-actions .btn{min-height:44px}
